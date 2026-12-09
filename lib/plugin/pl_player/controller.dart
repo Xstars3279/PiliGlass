@@ -504,6 +504,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     backgroundColor: subtitleBgOpacity == 0
         ? null
         : Colors.black.withValues(alpha: subtitleBgOpacity),
+    shadows: const [
+      Shadow(
+        offset: Offset(0, 1),
+        blurRadius: 3,
+        color: Color(0xAA000000),
+      ),
+      Shadow(
+        offset: Offset.zero,
+        blurRadius: 6,
+        color: Color(0x88000000),
+      ),
+    ],
   );
 
   late final Rx<SubtitleViewConfiguration> subtitleConfig = getSubConfig.obs;
@@ -517,6 +529,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
               color: null,
               background: null,
               backgroundColor: null,
+              shadows: const [],
               foreground: Paint()
                 ..color = Colors.black
                 ..style = PaintingStyle.stroke
@@ -1244,12 +1257,35 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   bool tripling = false;
+  int _holdControlsCount = 0;
+
+  void holdControls(bool hold) {
+    if (hold) {
+      _holdControlsCount++;
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      if (_holdControlsCount > 0) {
+        _holdControlsCount--;
+      }
+      if (_holdControlsCount == 0 && showControls.value) {
+        hideTaskControls();
+      }
+    }
+  }
 
   /// 隐藏控制条
   void hideTaskControls() {
     _timer?.cancel();
+    if (_holdControlsCount > 0) {
+      _timer = null;
+      return;
+    }
     _timer = Timer(showControlDuration, () {
-      if (!isSeeking.value && !tripling && hoverDx == null) {
+      if (!isSeeking.value &&
+          !tripling &&
+          hoverDx == null &&
+          _holdControlsCount == 0) {
         controls = false;
       }
       _timer = null;

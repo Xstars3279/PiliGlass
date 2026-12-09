@@ -100,8 +100,13 @@ class UpdateDownload {
 
   void cancel() {
     _cancelled = true;
+    if (identical(current, this)) current = null;
     _client?.close(force: true);
+    dismissNotification();
   }
+
+  static void dismissNotification() =>
+      _service('serviceFinish', {'title': '', 'text': ''});
 
   static String mb(num bytes) => (bytes / (1 << 20)).toStringAsFixed(1);
 
@@ -120,7 +125,9 @@ class UpdateDownload {
     }
     _service('serviceStart', {'title': title});
     var last = -1;
+    var done = false;
     final timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_cancelled || done) return;
       final now = received.value;
       // what an earlier try left is not this second's speed
       if (last >= 0) {
@@ -140,10 +147,12 @@ class UpdateDownload {
     });
     try {
       final apk = await _download();
+      done = true;
+      timer.cancel();
       // the dialog in front installs it; otherwise the notification
       final inFront =
-          shown &&
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+          shown ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused;
       _service('serviceFinish', {
         'title': 'PiliGlass $tag 下载完成',
         'text': inFront ? '' : '点此安装',
@@ -151,6 +160,8 @@ class UpdateDownload {
       });
       return apk;
     } catch (e) {
+      done = true;
+      timer.cancel();
       if (identical(current, this)) current = null;
       _service('serviceFinish', {
         'title': 'PiliGlass 更新下载失败',
@@ -158,6 +169,7 @@ class UpdateDownload {
       });
       rethrow;
     } finally {
+      done = true;
       timer.cancel();
     }
   }

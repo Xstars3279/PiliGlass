@@ -2,6 +2,8 @@ import 'dart:io' show Platform;
 
 import 'package:PiliPlus/build_config.dart';
 import 'package:PiliPlus/common/constants.dart';
+import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/dialog/update_progress_dialog.dart';
 import 'package:PiliPlus/common/widgets/simple_markdown.dart';
 import 'package:PiliPlus/http/api.dart';
@@ -15,9 +17,20 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Update {
+  static final Rxn<Map> latestRelease = Rxn<Map>();
+  static final RxBool isChecking = false.obs;
+
+  static void ignoreVersion(String tag) {
+    GStorage.setting.put(SettingBoxKey.ignoredUpdateVersion, tag);
+    if ('${latestRelease.value?['tag_name'] ?? ''}' == tag) {
+      latestRelease.value = null;
+    }
+    SmartDialog.showToast('已忽略版本 $tag');
+  }
   /// Whether the release is newer than this build. PiliGlass's releases
   /// are tagged with the version (v0.1.1), so the versions are compared; a
   /// release's created_at is when it was tagged, always after the build,
@@ -45,9 +58,13 @@ abstract final class Update {
   }
 
   // 检查更新
-  static Future<void> checkUpdate([bool isAuto = true]) async {
-    if (kDebugMode) return;
-    SmartDialog.dismiss();
+  static Future<void> checkUpdate([bool isAuto = true, bool force = false]) async {
+    if (kDebugMode || isChecking.value) return;
+    if (!isAuto && !force && latestRelease.value != null) {
+      openReleasePage(latestRelease.value!);
+      return;
+    }
+    isChecking.value = true;
     try {
       final res = await Request().get(
         Api.latestApp,
@@ -64,86 +81,33 @@ abstract final class Update {
       }
       final data = res.data[0];
       if (!_isNewer(data)) {
+        latestRelease.value = null;
         if (!isAuto) {
           SmartDialog.showToast('已是最新版本');
         }
       } else {
-        SmartDialog.show(
-          animationType: SmartAnimationType.centerFade_otherSlide,
-          builder: (context) {
-            final colorScheme = ColorScheme.of(context);
-            Widget downloadBtn(String text, {String? ext}) => TextButton(
-              onPressed: () => onDownload(data, ext: ext),
-              child: Text(text),
-            );
-            return AlertDialog(
-              title: const Text('🎉 发现新版本 '),
-              content: SizedBox(
-                height: 280,
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${data['tag_name']}',
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(height: 8),
-                      SimpleMarkdown('${data['body'] ?? ''}'),
-                      TextButton(
-                        onPressed: () => PageUtils.launchURL(
-                          '${Constants.sourceCodeUrl}/commits/main',
-                        ),
-                        child: Text(
-                          "点此查看完整更新(即commit)内容",
-                          style: TextStyle(color: colorScheme.primary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                if (isAuto)
-                  TextButton(
-                    onPressed: () {
-                      SmartDialog.dismiss();
-                      GStorage.setting.put(SettingBoxKey.autoUpdate, false);
-                    },
-                    child: Text(
-                      '不再提醒',
-                      style: TextStyle(color: colorScheme.outline),
-                    ),
-                  ),
-                TextButton(
-                  onPressed: SmartDialog.dismiss,
-                  child: Text(
-                    '取消',
-                    style: TextStyle(color: colorScheme.outline),
-                  ),
-                ),
-                if (Platform.isWindows) ...[
-                  downloadBtn('zip', ext: 'zip'),
-                  downloadBtn('exe', ext: 'exe'),
-                ] else if (Platform.isLinux) ...[
-                  downloadBtn('rpm', ext: 'rpm'),
-                  downloadBtn('deb', ext: 'deb'),
-                  downloadBtn('targz', ext: 'tar.gz'),
-                ] else if (Platform.isAndroid) ...[
-                  downloadBtn('Github'),
-                  TextButton(
-                    onPressed: () => _updateInApp(data),
-                    child: const Text('立即更新'),
-                  ),
-                ] else
-                  downloadBtn('Github'),
-              ],
-            );
-          },
-        );
+        final tag = '${data['tag_name'] ?? ''}';
+        final ignored =
+            GStorage.setting.get(SettingBoxKey.ignoredUpdateVersion) as String?;
+        if (isAuto && ignored != null && ignored == tag) {
+          latestRelease.value = null;
+          return;
+        }
+        if (!isAuto) {
+          await GStorage.setting.delete(SettingBoxKey.ignoredUpdateVersion);
+        }
+        latestRelease.value = data;
+        if (!isAuto) {
+          openReleasePage(data);
+        }
       }
     } catch (e) {
       if (kDebugMode) debugPrint('failed to check update: $e');
+      if (!isAuto) {
+        SmartDialog.showToast('检查更新失败，请检查网络');
+      }
+    } finally {
+      isChecking.value = false;
     }
   }
 
@@ -205,5 +169,129 @@ abstract final class Update {
       if (kDebugMode) debugPrint('download error: $e');
       PageUtils.launchURL('${Constants.sourceCodeUrl}/releases/latest');
     }
+  }
+
+  static void openReleasePage(Map data) {
+    Get.to(() => _ReleaseNotesPage(data: data));
+  }
+}
+
+class _ReleaseNotesPage extends StatelessWidget {
+  const _ReleaseNotesPage({required this.data});
+
+  final Map data;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    final padding = MediaQuery.viewPaddingOf(context);
+    final tag = '${data['tag_name'] ?? ''}';
+    final body = '${data['body'] ?? ''}';
+    final content = ListView(
+      padding: EdgeInsets.fromLTRB(
+        UiSpace.page,
+        UiSpace.s12,
+        UiSpace.page,
+        padding.bottom + 96,
+      ),
+      children: [
+        RevampGroup(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(UiSpace.card),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: UiSpace.s12,
+              children: [
+                Row(
+                  children: [
+                    Text('新版本 $tag', style: UiType.title),
+                    const Spacer(),
+                    Text(
+                      '当前 ${BuildConfig.versionName}',
+                      style: UiType.caption.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                SimpleMarkdown(body.isEmpty ? '暂无更新说明' : body),
+                TextButton(
+                  onPressed: () => PageUtils.launchURL(
+                    '${Constants.sourceCodeUrl}/commits/main',
+                  ),
+                  child: const Text('点此查看完整更新 (commit) 内容'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final bottomBar = Padding(
+      padding: EdgeInsets.fromLTRB(
+        UiSpace.page,
+        UiSpace.s8,
+        UiSpace.page,
+        padding.bottom + UiSpace.s4,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            spacing: UiSpace.s12,
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Update.onDownload(data),
+                  child: const Text('GitHub 下载'),
+                ),
+              ),
+              if (Platform.isAndroid)
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Update._updateInApp(data),
+                    child: const Text('立即更新'),
+                  ),
+                ),
+            ],
+          ),
+          TextButton(
+            onPressed: () {
+              Update.ignoreVersion(tag);
+              Get.back();
+            },
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              foregroundColor: Theme.of(context).colorScheme.outline,
+            ),
+            child: const Text('忽略此版本'),
+          ),
+        ],
+      ),
+    );
+
+    if (Revamp.enabled) {
+      return Scaffold(
+        body: NestedScrollView(
+          headerSliverBuilder: (context, _) => [
+            RevampLargeAppBar(title: '发现新版本 $tag'),
+          ],
+          body: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: content,
+          ),
+        ),
+        bottomNavigationBar: bottomBar,
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text('发现新版本 $tag')),
+      body: content,
+      bottomNavigationBar: bottomBar,
+    );
   }
 }

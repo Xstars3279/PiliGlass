@@ -87,6 +87,8 @@ class _Mp4DownloadPageState extends State<Mp4DownloadPage> {
     final isDownloading =
         task.status == Mp4DownloadStatus.downloading ||
         task.status == Mp4DownloadStatus.muxing;
+    final isQueued = task.status == Mp4DownloadStatus.queued;
+    final isPaused = task.status == Mp4DownloadStatus.paused;
     final isCompleted = task.status == Mp4DownloadStatus.completed;
     final isFailed = task.status == Mp4DownloadStatus.failed;
 
@@ -104,6 +106,7 @@ class _Mp4DownloadPageState extends State<Mp4DownloadPage> {
       Mp4DownloadStatus.completed =>
         '已保存至：${task.outputPath ?? Mp4DownloadService.currentDownloadDirLabel}',
       Mp4DownloadStatus.failed => task.error ?? '下载失败',
+      Mp4DownloadStatus.paused => '已暂停',
     };
 
     return Container(
@@ -187,7 +190,25 @@ class _Mp4DownloadPageState extends State<Mp4DownloadPage> {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isFailed)
+                    if (task.status == Mp4DownloadStatus.downloading || isQueued)
+                      IconButton(
+                        tooltip: '暂停',
+                        onPressed: () => _service.pauseTask(task),
+                        icon: Icon(
+                          Icons.pause_rounded,
+                          color: colorScheme.primary,
+                        ),
+                      )
+                    else if (isPaused)
+                      IconButton(
+                        tooltip: '继续下载',
+                        onPressed: () => _service.resumeTask(task),
+                        icon: Icon(
+                          Icons.play_arrow_rounded,
+                          color: colorScheme.primary,
+                        ),
+                      )
+                    else if (isFailed)
                       IconButton(
                         tooltip: '重试',
                         onPressed: () => _service.retryTask(task),
@@ -304,24 +325,54 @@ class _Mp4DownloadPageState extends State<Mp4DownloadPage> {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
     final padding = MediaQuery.viewPaddingOf(context);
-    final actionButtons = [
-      IconButton(
-        tooltip: '下载设置',
-        onPressed: _openDownloadSettings,
-        icon: const Icon(Icons.settings_outlined),
-      ),
-      IconButton(
-        tooltip: '删除下载记录',
-        onPressed: _confirmDelete,
-        icon: const Icon(Icons.delete_outline_rounded),
-      ),
-    ];
+    List<Widget> buildActionButtons() {
+      final hasActive = _service.tasks.any(
+        (t) =>
+            t.status == Mp4DownloadStatus.downloading ||
+            t.status == Mp4DownloadStatus.queued,
+      );
+      final hasPaused = _service.tasks.any(
+        (t) => t.status == Mp4DownloadStatus.paused,
+      );
+      return [
+        if (hasActive)
+          IconButton(
+            tooltip: '全部暂停',
+            onPressed: _service.pauseAll,
+            icon: const Icon(Icons.pause_circle_outline_rounded),
+          )
+        else if (hasPaused)
+          IconButton(
+            tooltip: '全部开始',
+            onPressed: _service.resumeAll,
+            icon: const Icon(Icons.play_circle_outline_rounded),
+          ),
+        IconButton(
+          tooltip: '下载设置',
+          onPressed: _openDownloadSettings,
+          icon: const Icon(Icons.settings_outlined),
+        ),
+        IconButton(
+          tooltip: '删除下载记录',
+          onPressed: _confirmDelete,
+          icon: const Icon(Icons.delete_outline_rounded),
+        ),
+      ];
+    }
 
     if (!Revamp.enabled) {
       return SimpleScaffold(
         appBar: AppBar(
           title: const Text('我的下载'),
-          actions: [...actionButtons, const SizedBox(width: 4)],
+          actions: [
+            Obx(
+              () => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: buildActionButtons(),
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
         ),
         body: Obx(() {
           final items = _service.tasks;
@@ -354,7 +405,7 @@ class _Mp4DownloadPageState extends State<Mp4DownloadPage> {
             RevampLargeAppBar(
               title: '我的下载',
               actions: [
-                GlassActionBar(actions: actionButtons),
+                GlassActionBar(actions: buildActionButtons()),
                 const SizedBox(width: 4),
               ],
             ),

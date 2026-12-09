@@ -741,11 +741,7 @@ class _GlassTabStripState extends State<GlassTabStrip>
           final content = SingleChildScrollView(
             controller: _scroll,
             scrollDirection: Axis.horizontal,
-            physics: _ownsDrag
-                // the strip owns the horizontal gesture; it scrolls the row
-                // itself while the finger is near an edge
-                ? const NeverScrollableScrollPhysics()
-                : fits
+            physics: fits
                 ? const NeverScrollableScrollPhysics()
                 : const ClampingScrollPhysics(),
             child: body,
@@ -772,7 +768,7 @@ class _GlassTabStripState extends State<GlassTabStrip>
                 );
 
           Widget panel = _panel(scrolled);
-          if (_ownsDrag) {
+          if (_ownsDrag && fits) {
             panel = GestureDetector(
               behavior: HitTestBehavior.opaque,
               // the mouse keeps the row's own scroll; a finger drags the pill

@@ -13,8 +13,9 @@ extension _MineRevamp on _MediaPageState {
           child: LiquidPress(
             maxGrowth: 8,
             child: GlassCapsule(
-              padding: const .symmetric(horizontal: 4, vertical: 2),
-              child: row,
+              refraction: true,
+              padding: const .symmetric(horizontal: 4),
+              child: SizedBox(height: 44, child: row),
             ),
           ),
         )
@@ -394,6 +395,7 @@ class _MineMenuState extends State<_MineMenu> {
       children: [
         // counts arrive with the sections' data
         Obx(() {
+          controller.mineTabsRevision.value;
           controller.favCtr?.loadingState.value;
           controller.historyCtr?.loadingState.value;
           controller.laterCtr?.loadingState.value;
@@ -438,6 +440,23 @@ class _MineMenuState extends State<_MineMenu> {
                   mainAxisSize: .min,
                   spacing: UiSpace.s4,
                   children: [
+                    Obx(
+                      () => Update.latestRelease.value != null
+                          ? const Padding(
+                              padding: EdgeInsets.only(right: 2),
+                              child: SizedBox(
+                                width: 8,
+                                height: 8,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                     Text(BuildConfig.versionName, style: countStyle),
                     end(
                       Icon(

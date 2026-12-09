@@ -96,6 +96,7 @@ class _UpdateProgressDialogState extends State<UpdateProgressDialog> {
   }
 
   Future<void> _install() async {
+    UpdateDownload.dismissNotification();
     final apk = _apk;
     if (apk == null) return;
     if (!await UpdateDownload.canInstall()) {

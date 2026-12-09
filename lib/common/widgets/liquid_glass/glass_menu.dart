@@ -576,18 +576,9 @@ class _AnchoredGlassMenuState<T> extends State<_AnchoredGlassMenu<T>> {
     if (entry is! PopupMenuItem<T> || !entry.enabled) {
       return;
     }
-    final route = ModalRoute.of(context);
     final action = entry.onTap;
     Navigator.pop<T>(context, entry.value);
-    if (action != null) {
-      if (route != null) {
-        // FlClash runs the action only after the bubble has landed back in
-        // its button, so the page does not change under the returning glass.
-        unawaited(route.completed.then<void>((_) => action()));
-      } else {
-        action();
-      }
-    }
+    action?.call();
   }
 
   @override

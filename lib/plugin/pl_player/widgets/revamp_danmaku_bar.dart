@@ -40,6 +40,19 @@ class RevampDanmakuBar extends StatelessWidget {
     return Row(
       spacing: RevampPlayerMetrics.compactGap,
       children: [
+        Obx(() {
+          final on = controller.enableShowDanmaku.value;
+          return IconButton(
+            tooltip: '${on ? '关闭' : '开启'}弹幕',
+            style: RevampPlayerMetrics.compactButtonStyle,
+            onPressed: controller.toggleDanmaku,
+            icon: Icon(
+              on ? CustomIcons.dm_on : CustomIcons.dm_off,
+              size: RevampPlayerMetrics.compactIconSize,
+              color: white,
+            ),
+          );
+        }),
         Expanded(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
@@ -83,19 +96,6 @@ class RevampDanmakuBar extends StatelessWidget {
             ),
           ),
         ),
-        Obx(() {
-          final on = controller.enableShowDanmaku.value;
-          return IconButton(
-            tooltip: '${on ? '关闭' : '开启'}弹幕',
-            style: RevampPlayerMetrics.compactButtonStyle,
-            onPressed: controller.toggleDanmaku,
-            icon: Icon(
-              on ? CustomIcons.dm_on : CustomIcons.dm_off,
-              size: RevampPlayerMetrics.compactIconSize,
-              color: white,
-            ),
-          );
-        }),
         IconButton(
           tooltip: '弹幕设置',
           style: RevampPlayerMetrics.compactButtonStyle,

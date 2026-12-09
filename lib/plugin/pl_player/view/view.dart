@@ -618,6 +618,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             tooltip: '画面比例',
             requestFocus: false,
             initialValue: fit,
+            onOpened: () => plPlayerController.holdControls(true),
+            onCanceled: () => plPlayerController.holdControls(false),
+            onSelected: (_) => plPlayerController.holdControls(false),
             color: Revamp.enabled
                 ? Revamp.playerMenuColor
                 : Colors.black.withValues(alpha: 0.8),
@@ -660,7 +663,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               tooltip: '翻译',
               requestFocus: false,
               initialValue: videoDetailController.currLang.value,
-              onSelected: videoDetailController.setLanguage,
+              onOpened: () => plPlayerController.holdControls(true),
+              onCanceled: () => plPlayerController.holdControls(false),
+              onSelected: (val) {
+                plPlayerController.holdControls(false);
+                videoDetailController.setLanguage(val);
+              },
               color: Revamp.enabled
                   ? Revamp.playerMenuColor
                   : Colors.black.withValues(alpha: 0.8),
@@ -705,14 +713,47 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         () {
           if (videoDetailController.subtitles.isNotEmpty) {
             final val = videoDetailController.vttSubtitlesIndex.value;
+            final icon = SizedBox(
+              width: widgetWidth,
+              height: controlHeight,
+              child: Icon(
+                val == 0
+                    ? Icons.closed_caption_off_outlined
+                    : Icons.closed_caption_off_rounded,
+                size: controlIconSize,
+                color: Colors.white,
+              ),
+            );
+            if (Revamp.enabled) {
+              return PlayerMenuButton(
+                width: 148,
+                onOpenChanged: plPlayerController.holdControls,
+                buildRows: () => [
+                  PlayerMenuRow(
+                    label: '关闭字幕',
+                    selected: val == 0,
+                    onTap: () => videoDetailController.setSubtitle(0),
+                  ),
+                  for (var i = 0; i < videoDetailController.subtitles.length; i++)
+                    PlayerMenuRow(
+                      label:
+                          videoDetailController.subtitles[i].lanDoc ??
+                          videoDetailController.subtitles[i].lan,
+                      selected: val == i + 1,
+                      onTap: () => videoDetailController.setSubtitle(i + 1),
+                    ),
+                ],
+                child: icon,
+              );
+            }
             return PopupMenuButton<int>(
               tooltip: '字幕',
               requestFocus: false,
               initialValue: val,
-              color: Revamp.enabled
-                  ? Revamp.playerMenuColor
-                  : Colors.black.withValues(alpha: 0.8),
-              shape: Revamp.enabled ? Revamp.rounded(Revamp.menuRadius) : null,
+              onOpened: () => plPlayerController.holdControls(true),
+              onCanceled: () => plPlayerController.holdControls(false),
+              onSelected: (_) => plPlayerController.holdControls(false),
+              color: Colors.black.withValues(alpha: 0.8),
               itemBuilder: (context) {
                 return [
                   PopupMenuItem<int>(
@@ -742,21 +783,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   }),
                 ];
               },
-              child: SizedBox(
-                width: widgetWidth,
-                height: controlHeight,
-                child: val == 0
-                    ? Icon(
-                        Icons.closed_caption_off_outlined,
-                        size: controlIconSize,
-                        color: Colors.white,
-                      )
-                    : Icon(
-                        Icons.closed_caption_off_rounded,
-                        size: controlIconSize,
-                        color: Colors.white,
-                      ),
-              ),
+              child: icon,
             );
           }
           return const SizedBox.shrink();
@@ -781,6 +808,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           if (Revamp.enabled) {
             // the redesign's own menu, opening above the button (7.3)
             return PlayerMenuButton(
+              onOpenChanged: plPlayerController.holdControls,
               buildRows: () => [
                 for (final speed in speedList)
                   PlayerMenuRow(
@@ -847,6 +875,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           );
           if (Revamp.enabled) {
             return PlayerMenuButton(
+              onOpenChanged: plPlayerController.holdControls,
               buildRows: () => [
                 for (final item in videoFormat)
                   PlayerMenuRow(
@@ -1277,6 +1306,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onTapUp(TapUpDetails details) {
+    if (_maxPointerCount >= 2) {
+      return;
+    }
     switch (details.kind) {
       case ui.PointerDeviceKind.mouse when PlatformUtils.isDesktop:
         plPlayerController.onDoubleTapCenter();
@@ -1315,6 +1347,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onDoubleTapDown(TapDownDetails details) {
+    if (_maxPointerCount >= 2) {
+      return;
+    }
     switch (details.kind) {
       case ui.PointerDeviceKind.mouse when PlatformUtils.isDesktop:
         plPlayerController.triggerFullScreen(status: !isFullScreen);
@@ -1357,7 +1392,38 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   /// 导致鼠标事件失效，因此延后到抬起后执行。
   (bool, bool)? _pendingFullScreenToggle;
 
+  final Map<int, Offset> _activePointers = {};
+  int _maxPointerCount = 0;
+  DateTime? _multiTouchDownTime;
+  bool _multiTouchMoved = false;
+  DateTime? _lastTwoFingerTapTime;
+
+  void _toggleDanmakuByDoubleTap() {
+    final on = !plPlayerController.enableShowDanmakuAdaptive.value;
+    plPlayerController.enableShowDanmakuAdaptive.value = on;
+    if (!plPlayerController.tempPlayerConf) {
+      GStorage.setting.put(
+        plPlayerController.isLive
+            ? SettingBoxKey.enableShowLiveDanmaku
+            : SettingBoxKey.enableShowDanmaku,
+        on,
+      );
+    }
+    SmartDialog.showToast(on ? '已开启弹幕' : '已关闭弹幕');
+  }
+
   void _onPointerDown(PointerDownEvent event) {
+    _activePointers[event.pointer] = event.localPosition;
+    if (_activePointers.length == 1) {
+      _maxPointerCount = 1;
+      _multiTouchMoved = false;
+      _multiTouchDownTime = null;
+    } else if (_activePointers.length == 2) {
+      _maxPointerCount = 2;
+      _multiTouchDownTime = DateTime.now();
+    } else {
+      _maxPointerCount = _activePointers.length;
+    }
     if (PlatformUtils.isDesktop) {
       final buttons = event.buttons;
       final isSecondaryBtn = buttons == kSecondaryMouseButton;
@@ -1367,12 +1433,18 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       }
     }
 
+    final isTwoFingerFollowUp =
+        _lastTwoFingerTapTime != null &&
+        DateTime.now().difference(_lastTwoFingerTapTime!) <=
+            const Duration(milliseconds: 400);
     final controlsUnlock = !plPlayerController.controlsLock.value;
     if (PlatformUtils.isMobile) {
       _tapGestureRecognizer.addPointer(event);
       if (controlsUnlock) {
         if (!plPlayerController.isLive) {
-          _doubleTapGestureRecognizer.addPointer(event);
+          if (!isTwoFingerFollowUp) {
+            _doubleTapGestureRecognizer.addPointer(event);
+          }
           longPressRecognizer.addPointer(event);
         }
         _scaleGestureRecognizer
@@ -1392,6 +1464,27 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onPointerUp(PointerUpEvent event) {
+    final startPos = _activePointers.remove(event.pointer);
+    if (startPos != null && (event.localPosition - startPos).distance > 24.0) {
+      _multiTouchMoved = true;
+    }
+    if (_activePointers.isEmpty &&
+        _maxPointerCount == 2 &&
+        !_multiTouchMoved &&
+        _multiTouchDownTime != null &&
+        DateTime.now().difference(_multiTouchDownTime!) <=
+            const Duration(milliseconds: 300)) {
+      final now = DateTime.now();
+      final last = _lastTwoFingerTapTime;
+      if (last != null &&
+          now.difference(last) <= const Duration(milliseconds: 360)) {
+        _lastTwoFingerTapTime = null;
+        _toggleDanmakuByDoubleTap();
+      } else {
+        _lastTwoFingerTapTime = now;
+      }
+    }
+
     final pending = _pendingFullScreenToggle;
     if (pending == null || event.buttons != 0) {
       return;
@@ -1409,6 +1502,8 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
   }
 
   void _onPointerCancel(PointerCancelEvent event) {
+    _activePointers.remove(event.pointer);
+    _multiTouchMoved = true;
     _pendingFullScreenToggle = null;
   }
 
@@ -1476,7 +1571,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     maxWidth = widget.maxWidth;
     maxHeight = widget.maxHeight;
     final isFullScreen = this.isFullScreen;
-    final primary = isFullScreen && colorScheme.isLight
+    final primary = colorScheme.isLight
         ? colorScheme.inversePrimary
         : colorScheme.primary;
     late final thumbGlowColor = primary.withAlpha(80);
@@ -1517,9 +1612,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOutCubic,
                   padding: EdgeInsets.only(bottom: lift),
-                  child: SubtitleView(
+                  child: _RoundedSubtitleView(
                     controller: videoController,
                     configuration: plPlayerController.subtitleConfig.value,
+                    bgOpacity: plPlayerController.subtitleBgOpacity,
                     enableDragSubtitle: plPlayerController.enableDragSubtitle,
                     onUpdatePadding: plPlayerController.onUpdatePadding,
                   ),
@@ -1818,42 +1914,63 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                   alignment: Alignment.bottomCenter,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 95),
-                    child: FilledButton.tonal(
-                      style: FilledButton.styleFrom(
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor: colorScheme.secondaryContainer
-                            .withValues(alpha: 0.8),
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.all(15),
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(6),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Revamp.playerMenuColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
+                              onTap: () async {
+                                showRestoreScaleBtn.value = false;
+                                final animController = AnimationController(
+                                  vsync: this,
+                                  duration: const Duration(milliseconds: 255),
+                                );
+                                final anim = animController.drive(
+                                  Matrix4Tween(
+                                    begin: _transformationController.value,
+                                    end: Matrix4.identity(),
+                                  ).chain(CurveTween(curve: Curves.easeOut)),
+                                );
+                                void listener() {
+                                  _transformationController.value = anim.value;
+                                }
+
+                                animController.addListener(listener);
+                                await animController.forward(from: 0);
+                                animController
+                                  ..removeListener(listener)
+                                  ..dispose();
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 9,
+                                ),
+                                child: Text(
+                                  '还原屏幕',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      onPressed: () async {
-                        showRestoreScaleBtn.value = false;
-                        final animController = AnimationController(
-                          vsync: this,
-                          duration: const Duration(milliseconds: 255),
-                        );
-                        final anim = animController.drive(
-                          Matrix4Tween(
-                            begin: _transformationController.value,
-                            end: Matrix4.identity(),
-                          ).chain(CurveTween(curve: Curves.easeOut)),
-                        );
-                        void listener() {
-                          _transformationController.value = anim.value;
-                        }
-
-                        animController.addListener(listener);
-                        await animController.forward(from: 0);
-                        animController
-                          ..removeListener(listener)
-                          ..dispose();
-                      },
-                      child: const Text('还原屏幕'),
                     ),
                   ),
                 )
@@ -1939,7 +2056,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           videoDetailController.showDmTrendChart.value)
                         if (videoDetailController.dmTrend.value?.dataOrNull
                             case final list?)
-                          buildDmChart(primary, list, videoDetailController),
+                          buildDmChart(
+                            primary,
+                            list,
+                            videoDetailController,
+                            plPlayerController,
+                          ),
                     ],
                   ),
                 );

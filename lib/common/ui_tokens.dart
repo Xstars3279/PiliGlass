@@ -424,6 +424,14 @@ abstract final class UiGlass {
   static Color selected(ColorScheme colorScheme) =>
       colorScheme.secondaryContainer.withValues(alpha: selectedAlpha);
 
+  /// The pill behind the selected item in the bottom dock only.
+  static Color dockSelected(ColorScheme colorScheme) {
+    if (!liquid) return colorScheme.secondaryContainer;
+    return colorScheme.brightness.isDark
+        ? Colors.white.withValues(alpha: 0.16)
+        : Colors.black.withValues(alpha: 0.12);
+  }
+
   /// a panel bending what is behind it, at 极致 only, as v0.1.4's GlassBox
   /// did
   static double get panelRefractionHeight =>
@@ -447,8 +455,8 @@ abstract final class UiGlass {
 
   static const shellShadow = BoxShadow(
     color: Color(0x14000000),
-    offset: Offset(0, 4),
-    blurRadius: 16,
+    offset: Offset(0, 2),
+    blurRadius: 8,
   );
   static const panelShadow = BoxShadow(
     color: Color(0x1F000000),

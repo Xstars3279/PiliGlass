@@ -37,7 +37,8 @@ enum Mp4DownloadStatus {
   downloading('正在下载'),
   muxing('正在合并 MP4'),
   completed('已保存'),
-  failed('下载失败');
+  failed('下载失败'),
+  paused('已暂停');
 
   const Mp4DownloadStatus(this.label);
   final String label;
@@ -321,6 +322,7 @@ class Mp4DownloadService extends GetxService {
   }
 
   void retryTask(Mp4DownloadTask task) {
+    _pausedTaskIds.remove(task.id);
     task
       ..status = Mp4DownloadStatus.queued
       ..progress = 0.0
@@ -328,6 +330,65 @@ class Mp4DownloadService extends GetxService {
     tasks.refresh();
     _saveTasks();
     _processQueue();
+  }
+
+  final Set<String> _pausedTaskIds = {};
+
+  Future<void> pauseTask(Mp4DownloadTask task) async {
+    if (task.status == Mp4DownloadStatus.queued) {
+      task.status = Mp4DownloadStatus.paused;
+      tasks.refresh();
+      await _saveTasks();
+      return;
+    }
+    if (task.status == Mp4DownloadStatus.downloading) {
+      _pausedTaskIds.add(task.id);
+      task.status = Mp4DownloadStatus.paused;
+      tasks.refresh();
+      await _saveTasks();
+      if (_activeTask?.id == task.id) {
+        await _videoDownloader?.cancel(isDelete: true);
+        await _audioDownloader?.cancel(isDelete: true);
+      }
+    }
+  }
+
+  void resumeTask(Mp4DownloadTask task) {
+    if (task.status != Mp4DownloadStatus.paused) return;
+    _pausedTaskIds.remove(task.id);
+    task
+      ..status = Mp4DownloadStatus.queued
+      ..error = null;
+    tasks.refresh();
+    _saveTasks();
+    _processQueue();
+  }
+
+  Future<void> pauseAll() async {
+    for (final task in tasks.toList()) {
+      if (task.status == Mp4DownloadStatus.downloading ||
+          task.status == Mp4DownloadStatus.queued) {
+        await pauseTask(task);
+      }
+    }
+  }
+
+  void resumeAll() {
+    var resumed = false;
+    for (final task in tasks) {
+      if (task.status == Mp4DownloadStatus.paused) {
+        _pausedTaskIds.remove(task.id);
+        task
+          ..status = Mp4DownloadStatus.queued
+          ..error = null;
+        resumed = true;
+      }
+    }
+    if (resumed) {
+      tasks.refresh();
+      _saveTasks();
+      _processQueue();
+    }
   }
 
   Future<void> removeTask(
@@ -666,6 +727,10 @@ class Mp4DownloadService extends GetxService {
       }
     } catch (e, s) {
       if (kDebugMode) debugPrint('mp4 download error: $e\n$s');
+      if (_pausedTaskIds.remove(task.id) ||
+          task.status == Mp4DownloadStatus.paused) {
+        return;
+      }
       if (tasks.contains(task)) {
         task
           ..status = Mp4DownloadStatus.failed

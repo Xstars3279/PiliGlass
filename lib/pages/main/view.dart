@@ -19,6 +19,7 @@ import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/main/dock_scroll.dart';
 import 'package:PiliPlus/pages/dynamics_create/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
+import 'package:PiliPlus/utils/update.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/desktop/tray_controller.dart';
@@ -559,21 +560,30 @@ class _MainAppState extends PopScopeState<MainApp>
         : selected
         ? type.selectIcon
         : type.icon;
-    return type == .dynamics
-        ? Obx(
-            () {
-              final dynCount = _mainController.dynCount.value;
-              return Badge(
-                isLabelVisible: dynCount > 0,
-                label: _mainController.dynamicBadgeMode == .number
-                    ? Text(dynCount.toString())
-                    : null,
-                padding: const .symmetric(horizontal: 6),
-                child: icon,
-              );
-            },
-          )
-        : icon;
+    if (type == .dynamics) {
+      return Obx(
+        () {
+          final dynCount = _mainController.dynCount.value;
+          return Badge(
+            isLabelVisible: dynCount > 0,
+            label: _mainController.dynamicBadgeMode == .number
+                ? Text(dynCount.toString())
+                : null,
+            padding: const .symmetric(horizontal: 6),
+            child: icon,
+          );
+        },
+      );
+    }
+    if (type == .mine) {
+      return Obx(
+        () => Badge(
+          isLabelVisible: Update.latestRelease.value != null,
+          child: icon,
+        ),
+      );
+    }
+    return icon;
   }
 
   Widget userAndSearchVertical() {

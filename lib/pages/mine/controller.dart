@@ -82,7 +82,8 @@ class MineController extends GetxController with AccountMixin {
     ),
   ];
 
-  late final Set<MineTabType> mineTabs;
+  late Set<MineTabType> mineTabs;
+  final RxInt mineTabsRevision = 0.obs;
   FavCtr? favCtr;
   HistoryCtr? historyCtr;
   LaterCtr? laterCtr;
@@ -95,22 +96,39 @@ class MineController extends GetxController with AccountMixin {
     if (subCtr != null) yield subCtr!;
   }
 
-  void _initTabs() {
+  void _initTabs({bool queryNew = false}) {
     mineTabs = Pref.mineTabs;
     for (final tab in mineTabs) {
       switch (tab) {
         case .favorite:
-          favCtr = FavCtr();
+          if (favCtr == null) {
+            favCtr = FavCtr();
+            if (queryNew) favCtr!.queryData();
+          }
         case .history:
-          historyCtr = HistoryCtr();
+          if (historyCtr == null) {
+            historyCtr = HistoryCtr();
+            if (queryNew) historyCtr!.queryData();
+          }
         case .later:
-          laterCtr = LaterCtr();
+          if (laterCtr == null) {
+            laterCtr = LaterCtr();
+            if (queryNew) laterCtr!.queryData();
+          }
         case .sub:
-          subCtr = SubCtr();
+          if (subCtr == null) {
+            subCtr = SubCtr();
+            if (queryNew) subCtr!.queryData();
+          }
         case .download:
           break;
       }
     }
+  }
+
+  void reloadTabs() {
+    _initTabs(queryNew: Pref.userInfoCache != null);
+    mineTabsRevision.value++;
   }
 
   @override

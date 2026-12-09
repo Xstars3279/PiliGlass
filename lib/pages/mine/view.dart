@@ -23,17 +23,21 @@ import 'package:PiliPlus/pages/download/mp4_download_page.dart';
 import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/login/controller.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
+import 'package:PiliPlus/utils/update.dart';
 import 'package:PiliPlus/pages/mine/controller.dart';
 import 'package:PiliPlus/pages/mine/widgets/fav_item.dart';
 import 'package:PiliPlus/pages/mine/widgets/history_item.dart';
 import 'package:PiliPlus/pages/mine/widgets/later_item.dart';
 import 'package:PiliPlus/pages/mine/widgets/sub_item.dart';
+import 'package:PiliPlus/pages/setting/widgets/ordered_multi_select_dialog.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -160,10 +164,33 @@ class _MediaPageState extends CommonPageState<MinePage>
     );
   }
 
+  Future<void> _showMineTabsDialog() async {
+    final res = await showDialog<List<MineTabType>>(
+      context: context,
+      builder: (context) => OrderedMultiSelectDialog<MineTabType>(
+        title: const Text('我的页卡片'),
+        initValues: Pref.mineTabs,
+        values: {for (final i in MineTabType.values) i: i.label},
+      ),
+    );
+    if (res != null) {
+      await GStorage.setting.put(
+        SettingBoxKey.mineTabs,
+        res.map((item) => item.index).toList(),
+      );
+      controller.reloadTabs();
+    }
+  }
+
   Widget get _buildHeaderActions {
-    const iconSize = 22.0;
-    const padding = EdgeInsets.all(8);
-    const style = ButtonStyle(tapTargetSize: .shrinkWrap);
+    final iconSize = _modern ? 20.0 : 22.0;
+    final padding = _modern ? EdgeInsets.zero : const EdgeInsets.all(8);
+    final style = ButtonStyle(
+      tapTargetSize: .shrinkWrap,
+      minimumSize: _modern
+          ? const WidgetStatePropertyAll(Size(38, 44))
+          : null,
+    );
     // in modern mode, the whole capsule swells and drags together via _headerGroup
     Widget press(Widget child) =>
         _modern ? child : LiquidPress(maxGrowth: 8, child: child);
@@ -176,9 +203,20 @@ class _MediaPageState extends CommonPageState<MinePage>
           : const SizedBox.shrink(),
       right: _headerGroup(
         Row(
-          spacing: 5,
+          spacing: _modern ? 0 : 5,
           mainAxisSize: .min,
           children: [
+            if (_modern)
+              press(
+                IconButton(
+                  iconSize: iconSize,
+                  padding: padding,
+                  style: style,
+                  tooltip: '我的页卡片排序',
+                  onPressed: _showMineTabsDialog,
+                  icon: const Icon(Icons.sort_rounded),
+                ),
+              ),
             if (!_mainController.hasHome) ...[
               press(
                 IconButton(
@@ -252,7 +290,12 @@ class _MediaPageState extends CommonPageState<MinePage>
                   tooltip: '设置',
                   onPressed: () =>
                       Get.toNamed('/setting', preventDuplicates: false),
-                  icon: const Icon(Icons.settings_outlined),
+                  icon: Obx(
+                    () => Badge(
+                      isLabelVisible: Update.latestRelease.value != null,
+                      child: const Icon(Icons.settings_outlined),
+                    ),
+                  ),
                 ),
               ),
             if (!_modern) const SizedBox(width: 16),

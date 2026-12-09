@@ -458,8 +458,18 @@ abstract final class Pref {
   static bool get cdnSpeedTest =>
       _setting.get(SettingBoxKey.cdnSpeedTest, defaultValue: true);
 
-  static bool get autoUpdate =>
-      _setting.get(SettingBoxKey.autoUpdate, defaultValue: true);
+  static bool get autoUpdate {
+    if (!(_setting.get(
+          SettingBoxKey.autoUpdateDefaultMigrated,
+          defaultValue: false,
+        )
+        as bool)) {
+      _setting
+        ..put(SettingBoxKey.autoUpdateDefaultMigrated, true)
+        ..put(SettingBoxKey.autoUpdate, true);
+    }
+    return _setting.get(SettingBoxKey.autoUpdate, defaultValue: true);
+  }
 
   static bool get horizontalPreview =>
       _setting.get(SettingBoxKey.horizontalPreview, defaultValue: false);

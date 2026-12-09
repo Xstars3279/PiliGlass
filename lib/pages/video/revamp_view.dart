@@ -51,6 +51,29 @@ extension _VideoRevamp on _VideoDetailPageVState {
         child: Row(
           spacing: UiSpace.s8,
           children: [
+            Obx(() {
+              final on = ctr.enableShowDanmaku.value;
+              return IconButton(
+                tooltip: '${on ? '关闭' : '开启'}弹幕',
+                onPressed: ctr.toggleDanmaku,
+                style: IconButton.styleFrom(
+                  // a 36 round of the field's own white; the icon alone
+                  // carries the state
+                  backgroundColor: Revamp.onPage(colorScheme),
+                  fixedSize: const Size.square(36),
+                  minimumSize: const Size.square(36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: EdgeInsets.zero,
+                ),
+                icon: Icon(
+                  on ? CustomIcons.dm_on : CustomIcons.dm_off,
+                  size: 20,
+                  color: on
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                ),
+              );
+            }),
             Expanded(
               child: Builder(
                 builder: (barContext) => SizedBox(
@@ -92,29 +115,6 @@ extension _VideoRevamp on _VideoDetailPageVState {
                 ),
               ),
             ),
-            Obx(() {
-              final on = ctr.enableShowDanmaku.value;
-              return IconButton(
-                tooltip: '${on ? '关闭' : '开启'}弹幕',
-                onPressed: ctr.toggleDanmaku,
-                style: IconButton.styleFrom(
-                  // a 36 round of the field's own white; the icon alone
-                  // carries the state
-                  backgroundColor: Revamp.onPage(colorScheme),
-                  fixedSize: const Size.square(36),
-                  minimumSize: const Size.square(36),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  padding: EdgeInsets.zero,
-                ),
-                icon: Icon(
-                  on ? CustomIcons.dm_on : CustomIcons.dm_off,
-                  size: 20,
-                  color: on
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
-                ),
-              );
-            }),
           ],
         ),
       ),

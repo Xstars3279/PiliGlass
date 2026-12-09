@@ -169,6 +169,8 @@ abstract final class SettingBoxKey {
       enableEmoteTooltip = 'enableEmoteTooltip',
       mineTabs = 'mineTabs',
       mineTabDownloadMigrated = 'mineTabDownloadMigrated',
+      autoUpdateDefaultMigrated = 'autoUpdateDefaultMigrated',
+      ignoredUpdateVersion = 'ignoredUpdateVersion',
       buvid = 'buvid',
       blockAtOnlyReply = 'blockAtOnlyReply',
       blockReplyAtCount = 'blockReplyAtCount',

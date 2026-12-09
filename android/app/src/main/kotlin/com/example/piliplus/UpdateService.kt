@@ -32,6 +32,10 @@ class UpdateService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (stopped) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val notification = progress(this, intent?.getStringExtra("title") ?: "", 0, "")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -51,6 +55,8 @@ class UpdateService : Service() {
         private const val CHANNEL = "update"
         private const val ID = 7301
         var running: UpdateService? = null
+        @Volatile
+        private var stopped = false
 
         private fun channel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -87,6 +93,7 @@ class UpdateService : Service() {
                 .build()
 
         fun start(context: Context, title: String) {
+            stopped = false
             val intent = Intent(context, UpdateService::class.java).putExtra("title", title)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
@@ -96,13 +103,14 @@ class UpdateService : Service() {
         }
 
         fun update(context: Context, title: String, percent: Int, text: String) {
-            if (running == null) return
+            if (stopped || running == null) return
             context.getSystemService(NotificationManager::class.java)
                 .notify(ID, progress(context, title, percent, text))
         }
 
         /** done, or failed: the progress gives way to [text], which opens [tap] */
         fun finish(context: Context, title: String, text: String, tap: PendingIntent?) {
+            stopped = true
             running?.let {
                 it.stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 it.stopSelf()

@@ -493,18 +493,26 @@ class HeaderControlState extends State<HeaderControl>
                     descStyle: subTitleStyle,
                   ),
                   Obx(
-                    () => SwitchListTile(
+                    () => ListTile(
                       dense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
-                      secondary: const Icon(Icons.show_chart, size: 20),
-                      title: const Text('高能进度条', style: titleStyle),
-                      value: videoDetailCtr.showDmTrendChart.value,
-                      onChanged: (value) {
+                      onTap: () {
                         Get.back();
-                        videoDetailCtr.showDmTrendChart.value = value;
+                        videoDetailCtr.showDmTrendChart.value =
+                            !videoDetailCtr.showDmTrendChart.value;
                       },
+                      leading: const Icon(Icons.show_chart, size: 20),
+                      title: const Text('高能进度条', style: titleStyle),
+                      trailing: Transform.scale(
+                        scale: 0.72,
+                        alignment: Alignment.centerRight,
+                        child: Switch(
+                          value: videoDetailCtr.showDmTrendChart.value,
+                          onChanged: (value) {
+                            Get.back();
+                            videoDetailCtr.showDmTrendChart.value = value;
+                          },
+                        ),
+                      ),
                     ),
                   ),
                   const Divider(height: 16),

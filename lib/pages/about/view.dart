@@ -131,7 +131,6 @@ class _AboutPageState extends State<AboutPage> {
       ),
       ..._group([
         ListTile(
-          onTap: () => Update.checkUpdate(false),
           onLongPress: () => Utils.copyText(currentVersion),
           onSecondaryTap: PlatformUtils.isMobile
               ? null
@@ -143,6 +142,75 @@ class _AboutPageState extends State<AboutPage> {
             style: subTitleStyle,
           ),
         ),
+        Obx(() {
+          final checking = Update.isChecking.value;
+          final latest = Update.latestRelease.value;
+          return ListTile(
+            onTap: checking
+                ? null
+                : latest != null
+                ? () => Update.openReleasePage(latest)
+                : () => Update.checkUpdate(false),
+            onLongPress: checking ? null : () => Update.checkUpdate(false, true),
+            leading: revampLeading(const Icon(Icons.system_update_outlined)),
+            title: Text(latest != null ? '发现新版本' : '检查更新'),
+            subtitle: checking
+                ? const Text('正在检查更新...', style: TextStyle(fontSize: 13))
+                : latest != null
+                ? Text(
+                    '点击查看 ${latest['tag_name']} 更新内容',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: theme.colorScheme.primary,
+                    ),
+                  )
+                : null,
+            trailing: checking
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : latest != null
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.12,
+                          ),
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          '${latest['tag_name']}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Icon(Icons.arrow_forward, size: 16, color: outline),
+          );
+        }),
         ListTile(
           title: Text(
             '''

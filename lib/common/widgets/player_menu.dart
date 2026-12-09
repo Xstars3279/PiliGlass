@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:PiliPlus/common/motion/springs.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
@@ -34,6 +33,7 @@ class PlayerMenuButton extends StatefulWidget {
     required this.buildRows,
     required this.child,
     this.width = 112,
+    this.onOpenChanged,
   });
 
   /// the rows, read when the menu opens
@@ -41,6 +41,7 @@ class PlayerMenuButton extends StatefulWidget {
 
   final Widget child;
   final double width;
+  final ValueChanged<bool>? onOpenChanged;
 
   @override
   State<PlayerMenuButton> createState() => _PlayerMenuButtonState();
@@ -49,6 +50,7 @@ class PlayerMenuButton extends StatefulWidget {
 class _PlayerMenuButtonState extends State<PlayerMenuButton> {
   final _link = LayerLink();
   OverlayEntry? _entry;
+  bool _holding = false;
 
   @override
   void dispose() {
@@ -59,6 +61,10 @@ class _PlayerMenuButtonState extends State<PlayerMenuButton> {
   void _close() {
     _entry?.remove();
     _entry = null;
+    if (_holding) {
+      _holding = false;
+      widget.onOpenChanged?.call(false);
+    }
   }
 
   void _open() {
@@ -134,6 +140,8 @@ class _PlayerMenuButtonState extends State<PlayerMenuButton> {
       ),
     );
     _entry = entry;
+    _holding = true;
+    widget.onOpenChanged?.call(true);
     overlay.insert(entry);
   }
 
@@ -170,9 +178,8 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 420),
-      // out of the button: a spring that overshoots a little
-      curve: SpringCurve(Springs.bouncy, const Duration(milliseconds: 420)),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
       builder: (context, t, child) => Opacity(
         opacity: t.clamp(0.0, 1.0),
         child: Transform.translate(
@@ -180,7 +187,7 @@ class _Panel extends StatelessWidget {
           child: Transform.scale(
             // it grows from the button under it, not from its own middle
             alignment: Alignment.bottomCenter,
-            scale: 0.72 + 0.28 * t,
+            scale: 0.88 + 0.12 * t,
             child: child,
           ),
         ),

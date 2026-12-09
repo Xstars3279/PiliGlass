@@ -69,7 +69,7 @@ class _MemberContributeState extends State<MemberContribute>
                         capsule: false,
                         refraction: false,
                         centered: false,
-                        drag: GlassTabDrag.scrub,
+                        drag: GlassTabDrag.none,
                         padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                       )
                     : TabBar(

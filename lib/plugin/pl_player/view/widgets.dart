@@ -3,9 +3,41 @@ part of 'view.dart';
 Widget buildDmChart(
   Color color,
   List<double> dmTrend,
-  VideoDetailController videoDetailController, [
+  VideoDetailController videoDetailController,
+  PlPlayerController plPlayerController, [
   double offset = 0,
 ]) {
+  final lineChart = LineChart(
+    LineChartData(
+      titlesData: const FlTitlesData(show: false),
+      lineTouchData: const LineTouchData(enabled: false),
+      gridData: const FlGridData(show: false),
+      borderData: FlBorderData(show: false),
+      minX: 0,
+      maxX: (dmTrend.length - 1).toDouble(),
+      minY: 0,
+      maxY: dmTrend.max,
+      lineBarsData: [
+        LineChartBarData(
+          spots: List.generate(
+            dmTrend.length,
+            (index) => FlSpot(
+              index.toDouble(),
+              dmTrend[index],
+            ),
+          ),
+          isCurved: true,
+          barWidth: 1,
+          color: Colors.white,
+          dotData: const FlDotData(show: false),
+          belowBarData: BarAreaData(
+            show: true,
+            color: Colors.white.withValues(alpha: 0.45),
+          ),
+        ),
+      ],
+    ),
+  );
   return IgnorePointer(
     child: Container(
       height: 12,
@@ -16,39 +48,136 @@ Widget buildDmChart(
             ? 19.25 + offset
             : 4.25 + offset,
       ),
-      child: LineChart(
-        LineChartData(
-          titlesData: const FlTitlesData(show: false),
-          lineTouchData: const LineTouchData(enabled: false),
-          gridData: const FlGridData(show: false),
-          borderData: FlBorderData(show: false),
-          minX: 0,
-          maxX: (dmTrend.length - 1).toDouble(),
-          minY: 0,
-          maxY: dmTrend.max,
-          lineBarsData: [
-            LineChartBarData(
-              spots: List.generate(
-                dmTrend.length,
-                (index) => FlSpot(
-                  index.toDouble(),
-                  dmTrend[index],
-                ),
-              ),
-              isCurved: true,
-              barWidth: 1,
-              color: color,
-              dotData: const FlDotData(show: false),
-              belowBarData: BarAreaData(
-                show: true,
-                color: color.withValues(alpha: 0.4),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: Obx(() {
+        final total = plPlayerController.duration.value;
+        final progress = plPlayerController.progress;
+        final ratio = total > 0 ? (progress / total).clamp(0.0, 1.0) : 0.0;
+        return ShaderMask(
+          blendMode: BlendMode.modulate,
+          shaderCallback: (bounds) => LinearGradient(
+            colors: [
+              color,
+              const Color(0x66FFFFFF),
+            ],
+            stops: [ratio, ratio],
+          ).createShader(bounds),
+          child: lineChart,
+        );
+      }),
     ),
   );
+}
+
+class _RoundedSubtitleView extends StatefulWidget {
+  const _RoundedSubtitleView({
+    required this.controller,
+    required this.configuration,
+    required this.bgOpacity,
+    this.enableDragSubtitle = false,
+    this.onUpdatePadding,
+  });
+
+  final VideoController controller;
+  final SubtitleViewConfiguration configuration;
+  final double bgOpacity;
+  final bool enableDragSubtitle;
+  final ValueChanged<EdgeInsets>? onUpdatePadding;
+
+  @override
+  State<_RoundedSubtitleView> createState() => _RoundedSubtitleViewState();
+}
+
+class _RoundedSubtitleViewState extends State<_RoundedSubtitleView> {
+  late var _subtitle = widget.controller.player.state.subtitle;
+  late EdgeInsets _padding = widget.configuration.padding;
+  StreamSubscription? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = widget.controller.player.stream.subtitle.listen((value) {
+      if (mounted) {
+        setState(() {
+          _subtitle = value;
+        });
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(_RoundedSubtitleView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _padding = widget.configuration.padding;
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textContent = _subtitle.toString().trim();
+    if (textContent.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final cleanStyle = widget.configuration.style.copyWith(
+      backgroundColor: Colors.transparent,
+    );
+
+    Widget buildText(TextStyle style) => Text(
+          textContent,
+          style: style,
+          textAlign: widget.configuration.textAlign,
+          textScaler: TextScaler.noScaling,
+        );
+
+    Widget content;
+    if (widget.bgOpacity > 0) {
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: widget.bgOpacity),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: buildText(cleanStyle),
+        ),
+      );
+    } else if (widget.configuration.strokeStyle != null) {
+      content = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          buildText(widget.configuration.strokeStyle!),
+          buildText(cleanStyle),
+        ],
+      );
+    } else {
+      content = buildText(cleanStyle);
+    }
+
+    return AnimatedContainer(
+      margin: _padding,
+      duration: const Duration(milliseconds: 100),
+      alignment: Alignment.bottomCenter,
+      child: widget.enableDragSubtitle
+          ? GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (details) {
+                setState(() {
+                  _padding = _padding.copyWith(
+                    bottom: clampDouble(_padding.bottom - details.delta.dy, 0, 200),
+                  );
+                });
+              },
+              onVerticalDragEnd: (_) => widget.onUpdatePadding?.call(_padding),
+              child: content,
+            )
+          : content,
+    );
+  }
 }
 
 const _kBarMargin = 20.0;

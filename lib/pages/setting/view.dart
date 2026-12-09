@@ -17,6 +17,7 @@ import 'package:PiliPlus/pages/setting/widgets/multi_select_dialog.dart';
 import 'package:PiliPlus/pages/webdav/view.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
+import 'package:PiliPlus/utils/update.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -189,7 +190,28 @@ class _SettingPageState extends State<SettingPage> {
                 maxLines: 1,
                 overflow: .ellipsis,
               ),
-        trailing: _isPortrait ? chevron : null,
+        trailing: type == .about
+            ? Obx(
+                () => Row(
+                  mainAxisSize: .min,
+                  spacing: 6,
+                  children: [
+                    if (Update.latestRelease.value != null)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    if (_isPortrait) chevron,
+                  ],
+                ),
+              )
+            : _isPortrait
+            ? chevron
+            : null,
       );
     }
 
@@ -458,6 +480,18 @@ class _SettingPageState extends State<SettingPage> {
           onTap: () => _toPage(_items.last.type),
           leading: _items.last.icon,
           title: Text(_items.last.type.title, style: titleStyle),
+          trailing: Obx(
+            () => Update.latestRelease.value != null
+                ? Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ),
       ],
     );
