@@ -39,6 +39,10 @@ import 'package:PiliPlus/pages/video/post_panel/popup_menu_text.dart';
 import 'package:PiliPlus/pages/video/post_panel/view.dart';
 import 'package:PiliPlus/pages/video/widgets/header_control.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
+import 'package:PiliPlus/services/ai_subtitle_service.dart';
+import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart'
+    show hideSystemBar;
 import 'package:PiliPlus/plugin/pl_player/models/bottom_control_type.dart';
 import 'package:PiliPlus/plugin/pl_player/models/data_status.dart';
 import 'package:PiliPlus/plugin/pl_player/models/double_tap_type.dart';
@@ -345,10 +349,41 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     );
   }
 
+  Timer? _metricsRestoreTimer;
+
+  void _restoreFullscreenLayout() {
+    if (!mounted) return;
+    if (!showRestoreScaleBtn.value &&
+        _transformationController.value != Matrix4.identity()) {
+      _transformationController.value = Matrix4.identity();
+    }
+    if (isFullScreen && PlatformUtils.isMobile) {
+      hideSystemBar(force: true);
+    }
+    setState(() {});
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!mounted) return;
+    _metricsRestoreTimer?.cancel();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreFullscreenLayout());
+    if (isFullScreen && PlatformUtils.isMobile) {
+      _metricsRestoreTimer = Timer(
+        const Duration(milliseconds: 300),
+        _restoreFullscreenLayout,
+      );
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Keep playing in the PiP window.
     if (Platform.isIOS && IOSPipHelper.isActive) return;
+    if (state == AppLifecycleState.resumed && isFullScreen && PlatformUtils.isMobile) {
+      _restoreFullscreenLayout();
+    }
     if (!plPlayerController.continuePlayInBackground.value) {
       if (const <AppLifecycleState>[.paused, .detached].contains(state)) {
         final player = plPlayerController.videoPlayerController;
@@ -390,6 +425,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
   @override
   void dispose() {
+    _metricsRestoreTimer?.cancel();
     removeObserverMobile(this);
     _danmakuListener?.cancel();
     _tapGestureRecognizer.dispose();
@@ -421,7 +457,11 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
     final anySeason = isSeason || isPart || isPgc || isPlayAll;
     final isFullScreen = this.isFullScreen;
     final compactControls = Revamp.enabled && isLandscape && isFullScreen;
-    final double widgetWidth = isLandscape && isFullScreen ? 42 : 35;
+    final double widgetWidth = compactControls
+        ? 34.0
+        : isLandscape && isFullScreen
+        ? 42.0
+        : 35.0;
     final controlHeight = compactControls
         ? RevampPlayerMetrics.compactButtonHeight
         : 30.0;
@@ -711,13 +751,30 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       /// 字幕
       BottomControlType.subtitle => Obx(
         () {
-          if (videoDetailController.subtitles.isNotEmpty) {
+          final aiService = AiSubtitleService.to;
+          final isCloud = Pref.aiSubtitleMode == 'cloud';
+          final canUseLocalAi =
+              Pref.aiSubtitleEnabled &&
+              (isCloud
+                  ? Pref.aiSubtitleCloudKey.trim().isNotEmpty
+                  : aiService.modelReady.value);
+          final transcribing = aiService.isTranscribing.value;
+          final progressPct =
+              (aiService.transcribeProgress.value * 100).toStringAsFixed(0);
+          final hasSubs = videoDetailController.subtitles.isNotEmpty;
+          if (hasSubs || canUseLocalAi || transcribing) {
             final val = videoDetailController.vttSubtitlesIndex.value;
+            final showLocalAiAction =
+                transcribing ||
+                (canUseLocalAi && !videoDetailController.hasLocalAiSubtitle);
+            final localAiLabel = transcribing
+                ? 'AI 识别中 $progressPct%（取消）'
+                : (isCloud ? 'AI 识别字幕（云端）' : 'AI 识别字幕（本地）');
             final icon = SizedBox(
               width: widgetWidth,
               height: controlHeight,
               child: Icon(
-                val == 0
+                val <= 0
                     ? Icons.closed_caption_off_outlined
                     : Icons.closed_caption_off_rounded,
                 size: controlIconSize,
@@ -726,7 +783,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
             );
             if (Revamp.enabled) {
               return PlayerMenuButton(
-                width: 148,
+                width: 172,
                 onOpenChanged: plPlayerController.holdControls,
                 buildRows: () => [
                   PlayerMenuRow(
@@ -741,6 +798,12 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                           videoDetailController.subtitles[i].lan,
                       selected: val == i + 1,
                       onTap: () => videoDetailController.setSubtitle(i + 1),
+                    ),
+                  if (showLocalAiAction)
+                    PlayerMenuRow(
+                      label: localAiLabel,
+                      selected: false,
+                      onTap: videoDetailController.generateLocalAiSubtitle,
                     ),
                 ],
                 child: icon,
@@ -781,6 +844,18 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                       ),
                     );
                   }),
+                  if (showLocalAiAction)
+                    PopupMenuItem<int>(
+                      value: -2,
+                      height: 35,
+                      onTap: videoDetailController.generateLocalAiSubtitle,
+                      child: Text(
+                        localAiLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                      ),
+                    ),
                 ];
               },
               child: icon,
@@ -1009,6 +1084,10 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
         children: [
           progressWidget(.playOrPause),
           progressWidget(.time),
+          if (anySeason) ...[
+            progressWidget(.pre),
+            progressWidget(.next),
+          ],
           Expanded(
             child: RevampDanmakuBar(
               controller: plPlayerController,
@@ -1019,6 +1098,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                       ?.showSetDanmaku(),
             ),
           ),
+          if (anySeason) progressWidget(.episode),
           progressWidget(.subtitle),
           progressWidget(.speed),
           progressWidget(.qa),
@@ -1623,6 +1703,64 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
               }),
             ),
           ),
+
+        if (!isLive)
+          Obx(() {
+            final aiService = AiSubtitleService.to;
+            if (!aiService.isTranscribing.value) {
+              return const SizedBox.shrink();
+            }
+            final stage = aiService.transcribeStage.value;
+            final pct = (aiService.transcribeProgress.value * 100)
+                .toStringAsFixed(0);
+            return Positioned(
+              top: 12,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Material(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: aiService.cancelTranscription,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 8,
+                        children: [
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            '${stage.isNotEmpty ? stage : '正在识别 AI 字幕'} $pct%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.close_rounded,
+                            size: 14,
+                            color: Colors.white70,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
 
         if (plPlayerController.enableTapDm)
           Obx(

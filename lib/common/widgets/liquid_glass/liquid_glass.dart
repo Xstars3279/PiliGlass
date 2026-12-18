@@ -86,7 +86,10 @@ class _LiquidGlassState extends State<LiquidGlass> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final position = Scrollable.maybeOf(context)?.position;
+    final needsScrollUpdate =
+        widget.refractionHeight > 0 && widget.refractionAmount > 0;
+    final position =
+        needsScrollUpdate ? Scrollable.maybeOf(context)?.position : null;
     if (!identical(position, _scrollPosition)) {
       _scrollPosition?.removeListener(_onAncestorScroll);
       _scrollPosition = position;

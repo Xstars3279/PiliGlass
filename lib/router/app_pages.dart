@@ -55,6 +55,7 @@ import 'package:PiliPlus/pages/search_result/view.dart';
 import 'package:PiliPlus/pages/search_trending/view.dart';
 import 'package:PiliPlus/pages/setting/pages/bar_set.dart';
 import 'package:PiliPlus/pages/setting/pages/color_select.dart';
+import 'package:PiliPlus/pages/setting/pages/ai_subtitle_page.dart';
 import 'package:PiliPlus/pages/setting/pages/display_mode.dart';
 import 'package:PiliPlus/pages/setting/pages/font_setting.dart';
 import 'package:PiliPlus/pages/setting/pages/logs.dart';
@@ -115,6 +116,10 @@ class Routes {
     GetPage(name: '/fontSetting', page: () => const FontSettingPage()),
     // 屏幕帧率
     GetPage(name: '/displayModeSetting', page: () => const SetDisplayMode()),
+    GetPage(
+      name: '/aiSubtitleSetting',
+      page: () => const AiSubtitleSettingPage(),
+    ),
     //
     GetPage(name: '/articlePage', page: () => const ArticlePage()),
 

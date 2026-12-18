@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' show max;
+import 'dart:math' show max, min;
+import 'dart:ui' show lerpDouble;
 
 import 'package:PiliPlus/pages/common/publish/publish_route.dart';
-import 'package:PiliPlus/common/widgets/liquid_glass/glass_box.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_painters.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/liquid_glass.dart';
 import 'package:PiliPlus/common/motion/pressable_scale.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/button/toolbar_icon_button.dart';
@@ -75,6 +78,11 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   final heroTag = Get.arguments?['heroTag'];
 
   final RxBool _latexOn = false.obs;
+  bool _isFullscreenEdit = false;
+
+  void _toggleFullscreenEdit() {
+    setState(() => _isFullscreenEdit = !_isFullscreenEdit);
+  }
 
   @override
   void dispose() {
@@ -123,7 +131,16 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
   }
 
   @override
-  Widget? get customPanel => EmotePanel(onChoose: onChooseEmote);
+  Widget? get customPanel => EmotePanel(
+    onChoose: onChooseEmote,
+    bottomSafeArea: !Revamp.enabled,
+  );
+
+  @override
+  Widget buildEmojiPickerPanel() {
+    final panel = super.buildEmojiPickerPanel();
+    return Revamp.enabled ? _wrapSubGlassPanel(panel) : panel;
+  }
 
   Widget buildImagePreview() {
     return Obx(
@@ -148,21 +165,21 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
 
   List<Widget> buildInputView() {
     final field = RichTextField(
-        key: key,
-        controller: editController,
-        minLines: Revamp.enabled ? 2 : 4,
-        maxLines: 8,
-        autofocus: false,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        focusNode: focusNode,
-        decoration: InputDecoration(
-          hintText: widget.hint ?? (Revamp.enabled ? '发条友善的评论' : "输入回复内容"),
-          border: InputBorder.none,
-          hintStyle: const TextStyle(fontSize: 14),
-        ),
-        style: theme.textTheme.bodyLarge,
-      );
+      key: key,
+      controller: editController,
+      minLines: Revamp.enabled ? 2 : 4,
+      maxLines: Revamp.enabled && _isFullscreenEdit ? null : 8,
+      autofocus: false,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      focusNode: focusNode,
+      decoration: InputDecoration(
+        hintText: widget.hint ?? (Revamp.enabled ? '发条友善的评论' : "输入回复内容"),
+        border: InputBorder.none,
+        hintStyle: const TextStyle(fontSize: 14),
+      ),
+      style: theme.textTheme.bodyLarge,
+    );
     return [
       if (Revamp.enabled)
         _revampField(field)
@@ -244,7 +261,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
 
   @override
   Widget buildMorePanel() {
-    double height = MediaQuery.isTabletOf(context) ? 300 : 170;
+    double height = MediaQuery.isTabletOf(context) ? 320 : 280;
     final keyboardHeight = controller.keyboardHeight;
     if (keyboardHeight != 0) {
       height = max(height, keyboardHeight);
@@ -266,8 +283,12 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
               aspectRatio: 1,
               child: Container(
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.onInverseSurface,
-                  borderRadius: const BorderRadius.all(Radius.circular(6)),
+                  color: Revamp.enabled
+                      ? theme.colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.55,
+                        )
+                      : theme.colorScheme.onInverseSurface,
+                  borderRadius: const BorderRadius.all(Radius.circular(12)),
                 ),
                 alignment: Alignment.center,
                 child: icon,
@@ -294,103 +315,91 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       crossAxisSpacing: 12,
       mainAxisExtent: 25,
     );
-
-    return SizedBox(
-      height: height,
-      child: GridView(
-        physics: platformClampingPhysics,
-        padding: const EdgeInsets.only(left: 12, bottom: 12, right: 12),
-        gridDelegate: gridDelegate,
-        children: [
-          item(
-            onTap: () async {
-              final ({String title, String url})? res = await Get.to(
-                ReplySearchPage(type: widget.replyType, oid: widget.oid),
+    final grid = GridView(
+      physics: platformClampingPhysics,
+      padding: Revamp.enabled
+          ? const EdgeInsets.all(12)
+          : const EdgeInsets.only(left: 12, bottom: 12, right: 12),
+      gridDelegate: gridDelegate,
+      children: [
+        item(
+          onTap: () async {
+            final ({String title, String url})? res = await Get.to(
+              ReplySearchPage(type: widget.replyType, oid: widget.oid),
+            );
+            if (res != null) {
+              onInsertText(
+                '${res.title} ',
+                RichTextType.common,
+                rawText: '${res.url} ',
               );
-              if (res != null) {
-                onInsertText(
-                  '${res.title} ',
-                  RichTextType.common,
-                  rawText: '${res.url} ',
+            }
+          },
+          icon: Icon(Icons.post_add, size: 28, color: color),
+          title: '插入内容',
+        ),
+        if (heroTag != null) ...[
+          item(
+            onTap: () {
+              try {
+                final plPlayerController = Get.find<VideoDetailController>(
+                  tag: heroTag,
                 );
+                onInsertText(
+                  ' ${DurationUtils.formatDuration((plPlayerController.playedTime ?? Duration.zero).inSeconds)} ',
+                  RichTextType.common,
+                );
+              } catch (e) {
+                debugPrint(e.toString());
               }
             },
-            icon: Icon(Icons.post_add, size: 28, color: color),
-            title: '插入内容',
+            icon: Icon(Icons.my_location, size: 28, color: color),
+            title: '视频进度',
           ),
-          if (heroTag != null) ...[
-            // if (isRoot)
-            //   item(
-            //     onTap: () {
-            //       Get.back();
-            //       try {
-            //         Get.find<VideoDetailController>(tag: heroTag)
-            //             .showNoteList(context);
-            //       } catch (e) {
-            //         debugPrint(e.toString());
-            //       }
-            //     },
-            //     icon: Icon(Icons.edit_note, size: 28, color: color),
-            //     title: '笔记',
-            //   ),
+          if (isRoot && widget.canUploadPic)
             item(
-              onTap: () {
+              onTap: () async {
+                if (imageList.length >= limit) {
+                  SmartDialog.showToast('最多选择$limit张图片');
+                  return;
+                }
                 try {
                   final plPlayerController = Get.find<VideoDetailController>(
                     tag: heroTag,
                   );
-                  onInsertText(
-                    ' ${DurationUtils.formatDuration((plPlayerController.playedTime ?? Duration.zero).inSeconds)} ',
-                    RichTextType.common,
-                  );
+                  final res = await plPlayerController
+                      .plPlayerController
+                      .videoPlayerController
+                      ?.screenshot();
+                  if (res != null) {
+                    final png = await res.toByteData(format: .png);
+                    if (png != null) {
+                      final path =
+                          '$tmpDirPath/${Utils.generateRandomString(8)}.png';
+                      await File(path).writeAsBytes(png.buffer.asUint8List());
+                      imageList.add(FilePicModel(path: path));
+                    }
+                    res.dispose();
+                  } else {
+                    debugPrint('null screenshot');
+                  }
                 } catch (e) {
                   debugPrint(e.toString());
                 }
               },
-              icon: Icon(Icons.my_location, size: 28, color: color),
-              title: '视频进度',
-            ),
-            if (isRoot && widget.canUploadPic)
-              item(
-                onTap: () async {
-                  if (imageList.length >= limit) {
-                    SmartDialog.showToast('最多选择$limit张图片');
-                    return;
-                  }
-                  try {
-                    final plPlayerController = Get.find<VideoDetailController>(
-                      tag: heroTag,
-                    );
-                    final res = await plPlayerController
-                        .plPlayerController
-                        .videoPlayerController
-                        ?.screenshot();
-                    if (res != null) {
-                      final png = await res.toByteData(format: .png);
-                      if (png != null) {
-                        final path =
-                            '$tmpDirPath/${Utils.generateRandomString(8)}.png';
-                        await File(path).writeAsBytes(png.buffer.asUint8List());
-                        imageList.add(FilePicModel(path: path));
-                      }
-                      res.dispose();
-                    } else {
-                      debugPrint('null screenshot');
-                    }
-                  } catch (e) {
-                    debugPrint(e.toString());
-                  }
-                },
-                icon: Icon(
-                  Icons.enhance_photo_translate_outlined,
-                  size: 28,
-                  color: color,
-                ),
-                title: '视频截图',
+              icon: Icon(
+                Icons.enhance_photo_translate_outlined,
+                size: 28,
+                color: color,
               ),
-          ],
+              title: '视频截图',
+            ),
         ],
-      ),
+      ],
+    );
+    return SizedBox(
+      height: height,
+      child: Revamp.enabled ? _wrapSubGlassPanel(grid) : grid,
     );
   }
 

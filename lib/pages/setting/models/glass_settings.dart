@@ -25,6 +25,12 @@ const List<(String, List<SettingsModel>)> glassSettingGroups = [
         defaultVal: true,
         needReboot: true,
       ),
+      NormalModel(
+        title: '底栏大小',
+        leading: Icon(Icons.height_outlined),
+        getSubtitle: _dockSizeSubtitle,
+        onTap: _showDockSizeDialog,
+      ),
       SwitchModel(
         title: '平板/横屏玻璃侧栏',
         subtitle: '宽屏时导航移到左侧的玻璃竖胶囊，按住显示文字',
@@ -117,6 +123,14 @@ const List<(String, List<SettingsModel>)> glassSettingGroups = [
         needReboot: true,
       ),
       SwitchModel(
+        title: '预测性返回动画',
+        subtitle: 'Android 原生跟手预返回缩放动画；关闭「流畅页面转场」后生效（重启生效）',
+        leading: Icon(Icons.swipe_left_outlined),
+        setKey: SettingBoxKey.predictiveBack,
+        defaultVal: false,
+        needReboot: true,
+      ),
+      SwitchModel(
         title: '卡片弹簧升起',
         subtitle: '列表加载、刷新时卡片依次弹起',
         leading: Icon(Icons.view_agenda_outlined),
@@ -183,6 +197,19 @@ const List<(String, List<SettingsModel>)> glassSettingGroups = [
         leading: Icon(Icons.dns_outlined),
         setKey: GlassFeatures.updateDohKey,
         defaultVal: true,
+      ),
+    ],
+  ),
+  (
+    '调试',
+    [
+      SwitchModel(
+        title: '实时帧率浮窗',
+        subtitle: '显示实际 FPS、屏幕刷新率、UI/GPU 耗时（ms）与掉帧计数（可拖动）',
+        leading: Icon(Icons.speed_outlined),
+        setKey: GlassFeatures.fpsOverlayKey,
+        defaultVal: false,
+        onChanged: GlassFeatures.setFpsOverlay,
       ),
     ],
   ),
@@ -284,5 +311,27 @@ Future<void> _showRailWidthDialog(
     await GStorage.setting.put(GlassFeatures.railWidthKey, res);
     SmartDialog.showToast('重启生效');
     setState();
+  }
+}
+
+String _dockSizeSubtitle() =>
+    '调整悬浮底栏与搜索按钮的高度（保持图标与文字大小不变）：${UiGlass.dockSize.label}';
+
+Future<void> _showDockSizeDialog(
+  BuildContext context,
+  VoidCallback setState,
+) async {
+  final res = await showDialog<DockSizeLevel>(
+    context: context,
+    builder: (context) => SelectDialog<DockSizeLevel>(
+      title: '底栏大小',
+      value: UiGlass.dockSize,
+      values: [for (final e in DockSizeLevel.values) (e, e.label)],
+    ),
+  );
+  if (res != null) {
+    await UiGlass.setDockSize(res);
+    setState();
+    Get.forceAppUpdate();
   }
 }

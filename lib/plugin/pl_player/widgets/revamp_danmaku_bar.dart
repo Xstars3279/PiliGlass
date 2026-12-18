@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/revamp_player_metrics.dart';
@@ -37,76 +39,79 @@ class RevampDanmakuBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
-    return Row(
-      spacing: RevampPlayerMetrics.compactGap,
-      children: [
-        Obx(() {
-          final on = controller.enableShowDanmaku.value;
-          return IconButton(
-            tooltip: '${on ? '关闭' : '开启'}弹幕',
-            style: RevampPlayerMetrics.compactButtonStyle,
-            onPressed: controller.toggleDanmaku,
-            icon: Icon(
-              on ? CustomIcons.dm_on : CustomIcons.dm_off,
-              size: RevampPlayerMetrics.compactIconSize,
-              color: white,
-            ),
-          );
-        }),
-        Expanded(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SizedBox(
-              // A compact 32dp capsule; other pages keep their taller fields.
-              height: RevampPlayerMetrics.danmakuFieldHeight,
-              child: DecoratedBox(
-                decoration: const ShapeDecoration(
-                  color: Color(0x29FFFFFF),
-                  shape: StadiumBorder(),
+    final maxBarWidth = math.min(360.0, MediaQuery.sizeOf(context).width * 0.42);
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxBarWidth),
+        child: Row(
+          spacing: RevampPlayerMetrics.compactGap,
+          children: [
+            Obx(() {
+              final on = controller.enableShowDanmaku.value;
+              return IconButton(
+                tooltip: '${on ? '关闭' : '开启'}弹幕',
+                style: RevampPlayerMetrics.compactButtonStyle,
+                onPressed: controller.toggleDanmaku,
+                icon: Icon(
+                  on ? CustomIcons.dm_on : CustomIcons.dm_off,
+                  size: RevampPlayerMetrics.compactIconSize,
+                  color: white,
                 ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  shape: const StadiumBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: onSend,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          Icon(Icons.edit_outlined, size: 16, color: white),
-                          Flexible(
-                            child: Text(
-                              '发个友善的弹幕见证当下',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Color(0xB3FFFFFF),
+              );
+            }),
+            Expanded(
+              child: SizedBox(
+                // A compact 32dp capsule; other pages keep their taller fields.
+                height: RevampPlayerMetrics.danmakuFieldHeight,
+                child: DecoratedBox(
+                  decoration: const ShapeDecoration(
+                    color: Color(0x29FFFFFF),
+                    shape: StadiumBorder(),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: onSend,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            Icon(Icons.edit_outlined, size: 16, color: white),
+                            Flexible(
+                              child: Text(
+                                '发个友善的弹幕见证当下',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xB3FFFFFF),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
+            IconButton(
+              tooltip: '弹幕设置',
+              style: RevampPlayerMetrics.compactButtonStyle,
+              onPressed: onSettings,
+              icon: const Icon(
+                CustomIcons.dm_settings,
+                size: RevampPlayerMetrics.compactIconSize,
+                color: white,
+              ),
+            ),
+          ],
         ),
-        IconButton(
-          tooltip: '弹幕设置',
-          style: RevampPlayerMetrics.compactButtonStyle,
-          onPressed: onSettings,
-          icon: const Icon(
-            CustomIcons.dm_settings,
-            size: RevampPlayerMetrics.compactIconSize,
-            color: white,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

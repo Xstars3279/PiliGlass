@@ -9,9 +9,10 @@ extension _SearchRevamp on _SearchPageState {
       Get.isRegistered<MainController>() &&
       Get.find<MainController>().dockSearch;
 
-  static const _dockHeight = 64.0;
-  static const _dockEdge = 16.0;
-  static const _dockGap = 10.0;
+  double get _dockHeight => UiSpace.dock;
+  double get _dockScale => _dockHeight / 64.0;
+  double get _dockEdge => 16.0 * _dockScale;
+  double get _dockGap => 10.0 * _dockScale;
 
   Widget _buildDockLayout({Widget? trending, Widget? rcmd}) {
     final colorScheme = theme.colorScheme;
@@ -80,7 +81,7 @@ extension _SearchRevamp on _SearchPageState {
                   semanticLabel: '返回',
                   child: Icon(
                     Icons.close_rounded,
-                    size: 26,
+                    size: 26 * _dockScale,
                     color: colorScheme.onSurface,
                   ),
                 ),
@@ -99,7 +100,7 @@ extension _SearchRevamp on _SearchPageState {
     VoidCallback? onTap,
     String? semanticLabel,
   }) {
-    const radius = Radius.circular(_dockHeight / 2);
+    final radius = Radius.circular(_dockHeight / 2);
     final colorScheme = theme.colorScheme;
     final isDark = colorScheme.brightness == .dark;
     Widget result = ListenableBuilder(
@@ -142,11 +143,11 @@ extension _SearchRevamp on _SearchPageState {
   Widget _dockField() {
     final colorScheme = theme.colorScheme;
     return Padding(
-      padding: const .only(left: (_dockHeight - 24) / 2, right: 6),
+      padding: .only(left: (_dockHeight - 24 * _dockScale) / 2, right: 6),
       child: Row(
-        spacing: 10,
+        spacing: 10 * _dockScale,
         children: [
-          Icon(Icons.search, size: 24, color: colorScheme.onSurface),
+          Icon(Icons.search, size: 24 * _dockScale, color: colorScheme.onSurface),
           Expanded(
             child: TextField(
               autofocus: true,
@@ -155,7 +156,9 @@ extension _SearchRevamp on _SearchPageState {
               textInputAction: TextInputAction.search,
               onChanged: _searchController.onChange,
               onSubmitted: (_) => _searchController.submit(),
-              style: UiType.body,
+              style: UiType.body.copyWith(
+                fontSize: (UiType.body.fontSize ?? 15) * _dockScale,
+              ),
               decoration: InputDecoration(
                 isCollapsed: true,
                 hintText: _searchController.hintText ?? '搜索视频、番剧、UP 主',

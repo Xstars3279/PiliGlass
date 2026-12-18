@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/ui_tokens.dart';
+import 'package:PiliPlus/pages/setting/pages/ai_subtitle_page.dart';
 import 'package:PiliPlus/pages/setting/pages/glass_features.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/services/account_service.dart';
@@ -102,8 +103,13 @@ class _SettingPageState extends State<SettingPage> {
     ),
     _SettingsModel(
       type: .extraSetting,
-      subtitle: '震动、搜索、收藏、ai、评论、动态、代理、更新检查等',
+      subtitle: '震动、搜索、收藏、评论、动态、代理、更新检查等',
       icon: Icon(Icons.extension_outlined),
+    ),
+    _SettingsModel(
+      type: .aiSubtitleSetting,
+      subtitle: '本地模型下载、语音识别语言、字幕缓存上限',
+      icon: Icon(Icons.subtitles_outlined),
     ),
     _SettingsModel(
       type: .webdavSetting,
@@ -148,6 +154,9 @@ class _SettingPageState extends State<SettingPage> {
               padding: .only(right: padding.right),
               child: switch (_type) {
                 .webdavSetting => const WebDavSettingPage(showAppBar: false),
+                .aiSubtitleSetting => const AiSubtitleSettingPage(
+                  showAppBar: false,
+                ),
                 .about => const AboutPage(showAppBar: false),
                 .glassSetting => const GlassFeaturesPage(showAppBar: false),
                 _ => CommonSetting(settingType: _type, showAppBar: false),
@@ -248,6 +257,7 @@ class _SettingPageState extends State<SettingPage> {
         section('外观与其他', const [
           .styleSetting,
           .extraSetting,
+          .aiSubtitleSetting,
           .webdavSetting,
         ]),
         SliverToBoxAdapter(
@@ -395,6 +405,9 @@ class _SettingPageState extends State<SettingPage> {
                       .webdavSetting => const WebDavSettingPage(
                         showAppBar: false,
                       ),
+                      .aiSubtitleSetting => const AiSubtitleSettingPage(
+                        showAppBar: false,
+                      ),
                       .about => const AboutPage(showAppBar: false),
                       .glassSetting => const GlassFeaturesPage(
                         showAppBar: false,
@@ -419,6 +432,7 @@ class _SettingPageState extends State<SettingPage> {
       Get.to(
         () => switch (type) {
           .webdavSetting => const WebDavSettingPage(),
+          .aiSubtitleSetting => const AiSubtitleSettingPage(),
           .about => const AboutPage(),
           .glassSetting => const GlassFeaturesPage(),
           _ => CommonSetting(settingType: type),

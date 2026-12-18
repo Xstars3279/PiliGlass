@@ -85,6 +85,11 @@ class GlassTabStrip extends StatefulWidget {
     this.refraction = false,
     this.padding = EdgeInsets.zero,
     this.onDragStateChanged,
+    this.shrinkWrap,
+    this.alignment,
+    this.pillInset = 8,
+    this.pillColor,
+    this.selectedColor,
   }) : index = null,
        assert(controller != null);
 
@@ -104,6 +109,11 @@ class GlassTabStrip extends StatefulWidget {
     this.refraction = false,
     this.padding = EdgeInsets.zero,
     this.onDragStateChanged,
+    this.shrinkWrap,
+    this.alignment,
+    this.pillInset = 8,
+    this.pillColor,
+    this.selectedColor,
   }) : controller = null,
        onTap = null,
        assert(index != null);
@@ -137,6 +147,21 @@ class GlassTabStrip extends StatefulWidget {
   /// nested in a page that already has one.
   final bool capsule;
   final bool refraction;
+
+  /// Whether the strip shrinks to fit its tabs (defaults to [centered]).
+  final bool? shrinkWrap;
+
+  /// Alignment within available width (defaults to center when [centered]).
+  final AlignmentGeometry? alignment;
+
+  /// Inset of the selected pill from the capsule edge and tab edges.
+  final double pillInset;
+
+  /// Override color for the selected pill.
+  final Color? pillColor;
+
+  /// Override color for the selected tab text.
+  final Color? selectedColor;
 
   /// Room around the strip, e.g. the page's margin; the capsule keeps to it.
   final EdgeInsetsGeometry padding;
@@ -370,7 +395,7 @@ class _GlassTabStripState extends State<GlassTabStrip>
     return (near >= 0.5 ? selected : unselected).copyWith(
       color: Color.lerp(
         colorScheme.onSurfaceVariant,
-        colorScheme.onSecondaryContainer,
+        widget.selectedColor ?? colorScheme.onSecondaryContainer,
         near,
       ),
     );
@@ -399,15 +424,13 @@ class _GlassTabStripState extends State<GlassTabStrip>
       child: Stack(
         children: [
           Positioned(
-            // 8 in from the capsule and the tab's edge, as the old bar's
-            // 4 of capsule padding and 4 of indicator inset came to
-            left: left + 8,
-            width: math.max(0, width - 16),
-            top: 8,
-            bottom: 8,
+            left: left + widget.pillInset,
+            width: math.max(0, width - widget.pillInset * 2),
+            top: widget.pillInset,
+            bottom: widget.pillInset,
             child: DecoratedBox(
               decoration: ShapeDecoration(
-                color: UiGlass.selected(colorScheme),
+                color: widget.pillColor ?? UiGlass.selected(colorScheme),
                 shape: const StadiumBorder(),
               ),
             ),
@@ -720,7 +743,7 @@ class _GlassTabStripState extends State<GlassTabStrip>
           _viewportWidth = available;
           final total = _widths.fold<double>(0, (sum, e) => sum + e);
           final fits = total <= available;
-          final width = widget.centered
+          final width = (widget.shrinkWrap ?? widget.centered)
               ? math.min(total, available)
               : available;
 
@@ -791,9 +814,8 @@ class _GlassTabStripState extends State<GlassTabStrip>
           }
 
           return Align(
-            alignment: widget.centered
-                ? Alignment.center
-                : Alignment.centerLeft,
+            alignment: widget.alignment ??
+                (widget.centered ? Alignment.center : Alignment.centerLeft),
             child: SizedBox(width: width, child: panel),
           );
         },

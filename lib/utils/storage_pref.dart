@@ -1110,6 +1110,12 @@ abstract final class Pref {
   static bool get modernPageTransition =>
       _setting.get(SettingBoxKey.modernPageTransition, defaultValue: true);
 
+  static bool get predictiveBack =>
+      _setting.get(SettingBoxKey.predictiveBack, defaultValue: false);
+
+  static int get dockSize =>
+      _setting.get(SettingBoxKey.dockSize, defaultValue: 1) as int;
+
   static bool get removeSafeArea =>
       _setting.get(SettingBoxKey.removeSafeArea, defaultValue: false);
 
@@ -1156,6 +1162,48 @@ abstract final class Pref {
 
   static int? get blockReplyAtCount =>
       _setting.get(SettingBoxKey.blockReplyAtCount);
+
+  static bool get aiSubtitleEnabled =>
+      _setting.get(SettingBoxKey.aiSubtitleEnabled, defaultValue: true) as bool;
+
+  static String get aiSubtitleLang =>
+      _setting.get(SettingBoxKey.aiSubtitleLang, defaultValue: 'auto')
+          as String;
+
+  static bool get aiSubtitleUseItn =>
+      _setting.get(SettingBoxKey.aiSubtitleUseItn, defaultValue: true) as bool;
+
+  /// Max characters per subtitle line before splitting; <= 0 means unlimited
+  static int get aiSubtitleMaxChars =>
+      _setting.get(SettingBoxKey.aiSubtitleMaxChars, defaultValue: 22) as int;
+
+  /// MB; -1 means unlimited
+  static int get aiSubtitleCacheLimitMb =>
+      _setting.get(SettingBoxKey.aiSubtitleCacheLimitMb, defaultValue: 50)
+          as int;
+
+  /// 'local' or 'cloud'
+  static String get aiSubtitleMode =>
+      _setting.get(SettingBoxKey.aiSubtitleMode, defaultValue: 'local')
+          as String;
+
+  static String get aiSubtitleCloudUrl =>
+      _setting.get(
+            SettingBoxKey.aiSubtitleCloudUrl,
+            defaultValue: 'https://api.openai.com/v1',
+          )
+          as String;
+
+  static String get aiSubtitleCloudKey =>
+      _setting.get(SettingBoxKey.aiSubtitleCloudKey, defaultValue: '')
+          as String;
+
+  static String get aiSubtitleCloudModel =>
+      _setting.get(
+            SettingBoxKey.aiSubtitleCloudModel,
+            defaultValue: 'whisper-1',
+          )
+          as String;
 
   static bool get filterIntro =>
       _setting.get(SettingBoxKey.filterIntro, defaultValue: false);

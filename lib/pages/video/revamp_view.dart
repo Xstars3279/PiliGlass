@@ -51,6 +51,54 @@ extension _VideoRevamp on _VideoDetailPageVState {
         child: Row(
           spacing: UiSpace.s8,
           children: [
+            Expanded(
+              child: Align(
+                alignment: .centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Builder(
+                    builder: (barContext) => SizedBox(
+                      height: 36,
+                      child: Material(
+                        // the same white as a field straight on the page
+                        color: Revamp.onPage(colorScheme),
+                        shape: capsule,
+                        clipBehavior: .antiAlias,
+                        child: InkWell(
+                          onTap: () =>
+                              videoDetailController.showShootDanmakuSheet(
+                                from: morphRectOf(barContext),
+                              ),
+                          child: Padding(
+                            padding: const .symmetric(horizontal: UiSpace.s12),
+                            child: Row(
+                              spacing: UiSpace.s8,
+                              children: [
+                                Icon(
+                                  Icons.edit_outlined,
+                                  size: 17,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    '发个友善的弹幕见证当下',
+                                    maxLines: 1,
+                                    overflow: .ellipsis,
+                                    style: UiType.caption.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Obx(() {
               final on = ctr.enableShowDanmaku.value;
               return IconButton(
@@ -74,47 +122,6 @@ extension _VideoRevamp on _VideoDetailPageVState {
                 ),
               );
             }),
-            Expanded(
-              child: Builder(
-                builder: (barContext) => SizedBox(
-                  height: 36,
-                  child: Material(
-                    // the same white as a field straight on the page
-                    color: Revamp.onPage(colorScheme),
-                    shape: capsule,
-                    clipBehavior: .antiAlias,
-                    child: InkWell(
-                      onTap: () => videoDetailController.showShootDanmakuSheet(
-                        from: morphRectOf(barContext),
-                      ),
-                      child: Padding(
-                        padding: const .symmetric(horizontal: UiSpace.s12),
-                        child: Row(
-                          spacing: UiSpace.s8,
-                          children: [
-                            Icon(
-                              Icons.edit_outlined,
-                              size: 17,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            Expanded(
-                              child: Text(
-                                '发个友善的弹幕见证当下',
-                                maxLines: 1,
-                                overflow: .ellipsis,
-                                style: UiType.caption.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -151,5 +158,219 @@ extension _VideoRevamp on _VideoDetailPageVState {
           videoDetailController.args.containsKey(rootRpIdKey),
       child: page,
     );
+  }
+
+  List<String> _syncVideoTabs({
+    String? introText,
+    bool showIntro = true,
+    bool replyTab = true,
+  }) {
+    final tabs = [
+      if (showIntro)
+        videoDetailController.isFileSource ? '离线视频' : introText ?? '简介',
+      if (videoDetailController.showReply && replyTab) '评论',
+      if (_shouldShowSeasonPanel) '播放列表',
+    ];
+    if (videoDetailController.tabCtr.length != tabs.length) {
+      videoDetailController.tabCtr.dispose();
+      videoDetailController.tabCtr = TabController(
+        vsync: videoDetailController,
+        length: tabs.length,
+        initialIndex: tabs.isEmpty
+            ? 0
+            : videoDetailController.tabCtr.index.clamp(0, tabs.length - 1),
+      );
+    }
+    return tabs;
+  }
+
+  Widget _revampTabBody({
+    required Widget Function() tabViewBuilder,
+    String? introText,
+    bool showIntro = true,
+    bool replyTab = true,
+    VoidCallback? onTap,
+    bool showDanmakuBar = true,
+  }) {
+    final tabs = _syncVideoTabs(
+      introText: introText,
+      showIntro: showIntro,
+      replyTab: replyTab,
+    );
+    final tabView = tabViewBuilder();
+    final showFloating = tabs.length > 1 || tabs.contains('评论');
+    return Column(
+      children: [
+        if (showDanmakuBar) _danmakuBar(),
+        Expanded(
+          child: showFloating
+              ? BackdropGroup(
+                  child: Stack(
+                    children: [
+                      RepaintBoundary(child: tabView),
+                      Positioned(
+                        top: 0,
+                        left: 16,
+                        right: 16,
+                        child: _floatingTabAndSortBar(
+                          tabs: tabs,
+                          onTap: onTap,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : RepaintBoundary(child: tabView),
+        ),
+      ],
+    );
+  }
+
+  Widget _floatingTabAndSortBar({
+    required List<String> tabs,
+    VoidCallback? onTap,
+  }) {
+    return Row(
+      mainAxisAlignment: .spaceBetween,
+      children: [
+        if (tabs.isEmpty)
+          const SizedBox.shrink()
+        else
+          Flexible(
+            child: Obx(() {
+              final count = _videoReplyController.count.value;
+              return GlassTabStrip(
+                items: [
+                  for (final text in tabs)
+                    GlassTabItem(
+                      text == '评论'
+                          ? '评论${count == -1 ? '' : ' ${NumUtils.numFormat(count)}'}'
+                          : text,
+                    ),
+                ],
+                controller: videoDetailController.tabCtr,
+                capsule: true,
+                refraction: UiGlass.liquid,
+                centered: false,
+                shrinkWrap: true,
+                alignment: Alignment.centerLeft,
+                pillInset: 4,
+                pillColor: UiGlass.dockSelected(colorScheme),
+                selectedColor: colorScheme.primary,
+                drag: GlassTabDrag.scrub,
+                height: 36,
+                labelPadding: 12,
+                onTap: (value) {
+                  if (videoDetailController.tabCtr.indexIsChanging) return;
+                  if (onTap != null) {
+                    onTap();
+                    return;
+                  }
+                  final text = tabs[value];
+                  if (videoDetailController.isFileSource ||
+                      text == '简介' ||
+                      text == '相关视频') {
+                    videoDetailController.introScrollCtr?.animToTop();
+                  } else if (text.startsWith('评论')) {
+                    _videoReplyController.animateToTop();
+                  }
+                },
+              );
+            }),
+          ),
+        AnimatedBuilder(
+          animation: videoDetailController.tabCtr,
+          builder: (context, _) {
+            final idx = tabs.isEmpty
+                ? 0
+                : videoDetailController.tabCtr.index.clamp(0, tabs.length - 1);
+            final showSort =
+                tabs.isNotEmpty &&
+                tabs[idx] == '评论' &&
+                videoDetailController.showReply;
+            return AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.85, end: 1.0).animate(anim),
+                  alignment: .centerRight,
+                  child: child,
+                ),
+              ),
+              child: showSort
+                  ? Padding(
+                      key: const ValueKey('reply_sort_pill'),
+                      padding: const .only(left: 8),
+                      child: _floatingSortCapsule(),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('reply_sort_none')),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _floatingSortCapsule() {
+    return Obx(() {
+      final sortType = _videoReplyController.sortType.value;
+      return LiquidPress(
+        maxGrowth: 8,
+        child: GlassPopupAnchor<ReplySortType>(
+          itemBuilder: (context) => [
+            for (final type in const [ReplySortType.hot, ReplySortType.time])
+              PopupMenuItem<ReplySortType>(
+                value: type,
+                onTap: () => _videoReplyController.setSortType(type),
+                child: Text(
+                  type.descShort,
+                  style: type == sortType
+                      ? TextStyle(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : null,
+                ),
+              ),
+          ],
+          targetBuilder: (open) => GlassCapsule(
+            refraction: UiGlass.liquid,
+            padding: EdgeInsets.zero,
+            child: InkWell(
+              onTap: open,
+              borderRadius: const BorderRadius.all(Radius.circular(18)),
+              child: SizedBox(
+                height: 36,
+                child: Padding(
+                  padding: const .symmetric(horizontal: 12),
+                  child: Row(
+                    mainAxisSize: .min,
+                    spacing: 4,
+                    children: [
+                      Icon(
+                        Icons.sort,
+                        size: 16,
+                        color: colorScheme.primary,
+                      ),
+                      Text(
+                        sortType.descShort,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    });
   }
 }

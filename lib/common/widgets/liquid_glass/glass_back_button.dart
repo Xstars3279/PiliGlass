@@ -23,6 +23,7 @@ class GlassBackButton extends StatelessWidget {
     this.iconSize,
     this.color,
     this.overlay = false,
+    this.liquid = false,
     this.semanticLabel,
     this.enabled = true,
   }) : _visual = false;
@@ -37,6 +38,7 @@ class GlassBackButton extends StatelessWidget {
     this.iconSize,
     this.color,
     this.overlay = false,
+    this.liquid = false,
   }) : onTap = null,
        tooltip = null,
        tapSize = size,
@@ -55,6 +57,7 @@ class GlassBackButton extends StatelessWidget {
   /// Over a video or a cover: a black 32% round with a white icon, as the
   /// player's other controls, instead of the page's light glass coin.
   final bool overlay;
+  final bool liquid;
 
   final String? semanticLabel;
   final bool enabled;
@@ -98,6 +101,7 @@ class GlassBackButton extends StatelessWidget {
       tapSize: tapSize,
       iconSize: iconSize,
       color: color,
+      liquid: liquid,
       enabled: enabled,
     );
   }
@@ -110,6 +114,7 @@ class GlassBackButton extends StatelessWidget {
         tapSize: size,
         iconSize: iconSize,
         color: color ?? IconTheme.of(context).color,
+        liquid: liquid,
       );
     }
     final foreground = color ?? Colors.white;

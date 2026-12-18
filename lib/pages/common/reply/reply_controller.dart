@@ -247,6 +247,22 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
     onReload();
   }
 
+  void setSortType(ReplySortType type) {
+    if (isLoading || sortType.value == type) return;
+    switch (type) {
+      case ReplySortType.time:
+        sortType.value = ReplySortType.time;
+        mode = Mode.MAIN_LIST_TIME;
+      case ReplySortType.hot:
+        sortType.value = ReplySortType.hot;
+        mode = Mode.MAIN_LIST_HOT;
+      case ReplySortType.select:
+        return;
+    }
+    feedBack();
+    onReload();
+  }
+
   (bool inputDisable, String? hint) get replyHint {
     String? hint;
     bool inputDisable = false;

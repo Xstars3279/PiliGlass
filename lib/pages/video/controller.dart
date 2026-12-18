@@ -44,6 +44,7 @@ import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_sheet.dart';
 import 'package:PiliPlus/pages/video/download_panel/mp4_view.dart';
 import 'package:PiliPlus/pages/video/download_panel/view.dart';
+import 'package:PiliPlus/services/ai_subtitle_service.dart';
 import 'package:PiliPlus/services/download/mp4_download_service.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/pages/video/introduction/pgc/controller.dart';
@@ -1242,17 +1243,148 @@ class VideoDetailController extends GetxController
       }
 
       if (response.subtitle?.subtitles case final sub? when (sub.isNotEmpty)) {
-        _setSubtitle(sub);
+        await _setSubtitle(sub);
       } else if (!Accounts.main.isLogin) {
         final res = await DmGrpc.dmView(aid, cid.value);
         if (res case Success(:final response)) {
           if (DmGrpc.dmViewToSubtitle(response) case final sub?
               when (sub.isNotEmpty)) {
-            _setSubtitle(sub);
+            await _setSubtitle(sub);
           }
         } else {
           res.toast();
         }
+      }
+      await _appendCachedLocalAiSubtitle();
+    }
+  }
+
+  String get _aiSubCacheKey => '${bvid}_${cid.value}';
+
+  bool get hasLocalAiSubtitle => subtitles.any((s) => s.lan == 'local_ai');
+
+  Future<void> _appendCachedLocalAiSubtitle() async {
+    if (!Pref.aiSubtitleEnabled) return;
+    final service = AiSubtitleService.to;
+    if (hasLocalAiSubtitle) return;
+    final cached = service.loadCachedSubtitles(_aiSubCacheKey);
+    if (cached == null || cached.isEmpty) return;
+
+    final idx = subtitles.length;
+    subtitles.add(
+      Subtitle(
+        id: -999,
+        lan: 'local_ai',
+        lanDoc: Pref.aiSubtitleMode == 'cloud' ? 'AI 字幕（云端）' : 'AI 字幕（本地）',
+        isAi: true,
+      ),
+    );
+    vttSubtitles[idx] = (isData: true, id: AiSubtitleSegment.toVtt(cached));
+    if (idx == 0 &&
+        vttSubtitlesIndex.value <= 0 &&
+        Pref.subtitlePreferenceV2 != .off) {
+      await setSubtitle(idx + 1);
+    }
+  }
+
+  Future<void> generateLocalAiSubtitle() async {
+    final service = AiSubtitleService.to;
+    if (service.isTranscribing.value) {
+      await service.cancelTranscription();
+      SmartDialog.showToast('已取消 AI 字幕识别');
+      return;
+    }
+    final isCloud = Pref.aiSubtitleMode == 'cloud';
+    if (isCloud) {
+      if (Pref.aiSubtitleCloudKey.trim().isEmpty) {
+        SmartDialog.showToast('请先在设置 -> AI 字幕中填写云端 API Key');
+        return;
+      }
+    } else if (!service.modelReady.value) {
+      SmartDialog.showToast('请先在设置 -> AI 字幕中下载本地模型');
+      return;
+    }
+
+    final existingIdx = subtitles.indexWhere((s) => s.lan == 'local_ai');
+    if (existingIdx >= 0) {
+      await setSubtitle(existingIdx + 1);
+      return;
+    }
+
+    final cacheKey = _aiSubCacheKey;
+    String? title;
+    try {
+      title = isUgc
+          ? ugcIntroCtr.videoDetail.value.title
+          : pgcIntroCtr.videoDetail.value.title;
+    } catch (_) {}
+    SmartDialog.showToast(isCloud ? '正在请求云端识别 AI 字幕…' : '正在后台识别 AI 字幕…');
+    try {
+      final List<AiSubtitleSegment> segments;
+      final curAudio = audioUrl;
+      final curVideo = videoUrl;
+      if (curAudio != null && curAudio.isNotEmpty) {
+        if (File(curAudio).existsSync()) {
+          segments = await service.transcribeAudioFile(
+            inputPath: curAudio,
+            cacheKey: cacheKey,
+            title: title,
+            useCloud: isCloud,
+          );
+        } else {
+          segments = await service.transcribeFromUrl(
+            audioUrl: curAudio,
+            cacheKey: cacheKey,
+            title: title,
+            useCloud: isCloud,
+          );
+        }
+      } else if (curVideo != null && curVideo.isNotEmpty) {
+        if (File(curVideo).existsSync()) {
+          segments = await service.transcribeAudioFile(
+            inputPath: curVideo,
+            cacheKey: cacheKey,
+            title: title,
+            useCloud: isCloud,
+          );
+        } else {
+          segments = await service.transcribeFromUrl(
+            audioUrl: curVideo,
+            cacheKey: cacheKey,
+            title: title,
+            useCloud: isCloud,
+          );
+        }
+      } else {
+        SmartDialog.showToast('未获取到音视频流，无法识别');
+        return;
+      }
+
+      if (isClosed || _aiSubCacheKey != cacheKey) return;
+      if (segments.isEmpty) {
+        SmartDialog.showToast('未识别到有效语音内容');
+        return;
+      }
+
+      final vtt = AiSubtitleSegment.toVtt(segments);
+      var idx = subtitles.indexWhere((s) => s.lan == 'local_ai');
+      if (idx < 0) {
+        idx = subtitles.length;
+        subtitles.add(
+          Subtitle(
+            id: -999,
+            lan: 'local_ai',
+            lanDoc: isCloud ? 'AI 字幕（云端）' : 'AI 字幕（本地）',
+            isAi: true,
+          ),
+        );
+      }
+      vttSubtitles[idx] = (isData: true, id: vtt);
+      await setSubtitle(idx + 1);
+      SmartDialog.showToast('AI 字幕已生成（共 ${segments.length} 句）');
+    } catch (e) {
+      if (!isClosed && !e.toString().contains('已取消')) {
+        SmartDialog.showToast('AI 字幕识别失败：$e');
       }
     }
   }
@@ -1323,6 +1455,9 @@ class VideoDetailController extends GetxController
       ..dispose();
     subtitles.clear();
     vttSubtitles.clear();
+    if (AiSubtitleService.to.isTranscribing.value) {
+      AiSubtitleService.to.cancelTranscription();
+    }
     super.onClose();
   }
 
@@ -1343,6 +1478,9 @@ class VideoDetailController extends GetxController
     subtitles.clear();
     vttSubtitlesIndex.value = -1;
     vttSubtitles.clear();
+    if (AiSubtitleService.to.isTranscribing.value) {
+      AiSubtitleService.to.cancelTranscription();
+    }
 
     // sponsor block
     if (blockConfig.enableBlock) {

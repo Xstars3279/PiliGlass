@@ -22,6 +22,7 @@ enum SettingType {
   dynSetting('动态设置'),
   styleSetting('外观设置'),
   extraSetting('其它设置'),
+  aiSubtitleSetting('AI 字幕'),
   glassSetting('PiliGlass 特性'),
   webdavSetting('WebDAV 设置'),
   about('关于'),
@@ -42,7 +43,7 @@ enum SettingType {
     .styleSetting => styleSettings,
     .extraSetting => extraSettings,
     .glassSetting => glassSettings,
-    .webdavSetting || .about => throw UnimplementedError(),
+    .webdavSetting || .about || .aiSubtitleSetting => throw UnimplementedError(),
   };
 
   List<(String, List<SettingsModel>)> get settingGroups => switch (this) {

@@ -34,6 +34,8 @@ class UpdateDownload {
     required this.name,
     this.apiUrl,
     this.digest,
+    this.backgroundService = true,
+    this.cacheSubdir = 'update',
   });
 
   /// the update downloading now, or downloaded; it outlives its dialog,
@@ -50,7 +52,7 @@ class UpdateDownload {
   /// when github.com does not answer
   final String? apiUrl;
 
-  /// its size in bytes, as GitHub lists it
+  /// its size in bytes, as GitHub lists it (0 to probe via Range header)
   final int size;
 
   /// the file's name
@@ -59,8 +61,14 @@ class UpdateDownload {
   /// GitHub's digest of it, e.g. sha256:2e6b…
   final String? digest;
 
+  final bool backgroundService;
+  final String cacheSubdir;
+
   /// bytes downloaded so far
   final received = ValueNotifier<int>(0);
+
+  /// resolved total size in bytes
+  late final totalSize = ValueNotifier<int>(size);
 
   /// bytes a second, smoothed
   final speed = ValueNotifier<double>(0);
@@ -117,13 +125,15 @@ class UpdateDownload {
   /// the download with its notification, and the speed
   Future<File> _run() async {
     final title = '正在下载 PiliGlass $tag';
-    // for the notification with the progress, since Android 13
-    if (Platform.isAndroid) {
-      Permission.notification.request().catchError(
-        (_) => PermissionStatus.denied,
-      );
+    if (backgroundService) {
+      // for the notification with the progress, since Android 13
+      if (Platform.isAndroid) {
+        Permission.notification.request().catchError(
+          (_) => PermissionStatus.denied,
+        );
+      }
+      _service('serviceStart', {'title': title});
     }
-    _service('serviceStart', {'title': title});
     var last = -1;
     var done = false;
     final timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -137,36 +147,43 @@ class UpdateDownload {
             : speed.value * 0.6 + second * 0.4;
       }
       last = now;
-      _service('serviceProgress', {
-        'title': title,
-        'percent': now * 100 ~/ size,
-        'text': now == 0
-            ? stage.value
-            : '${mb(now)} / ${mb(size)} MB · ${rate(speed.value)}',
-      });
+      if (backgroundService) {
+        final total = totalSize.value;
+        _service('serviceProgress', {
+          'title': title,
+          'percent': total > 0 ? now * 100 ~/ total : 0,
+          'text': now == 0
+              ? stage.value
+              : '${mb(now)} / ${mb(total)} MB · ${rate(speed.value)}',
+        });
+      }
     });
     try {
       final apk = await _download();
       done = true;
       timer.cancel();
-      // the dialog in front installs it; otherwise the notification
-      final inFront =
-          shown ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused;
-      _service('serviceFinish', {
-        'title': 'PiliGlass $tag 下载完成',
-        'text': inFront ? '' : '点此安装',
-        if (!inFront) 'path': apk.path,
-      });
+      if (backgroundService) {
+        // the dialog in front installs it; otherwise the notification
+        final inFront =
+            shown ||
+            WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused;
+        _service('serviceFinish', {
+          'title': 'PiliGlass $tag 下载完成',
+          'text': inFront ? '' : '点此安装',
+          if (!inFront) 'path': apk.path,
+        });
+      }
       return apk;
     } catch (e) {
       done = true;
       timer.cancel();
       if (identical(current, this)) current = null;
-      _service('serviceFinish', {
-        'title': 'PiliGlass 更新下载失败',
-        'text': _cancelled ? '' : e.toString(),
-      });
+      if (backgroundService) {
+        _service('serviceFinish', {
+          'title': 'PiliGlass 更新下载失败',
+          'text': _cancelled ? '' : e.toString(),
+        });
+      }
       rethrow;
     } finally {
       done = true;
@@ -182,17 +199,21 @@ class UpdateDownload {
   Future<File> _download() async {
     // what an earlier try left of this same file is taken up where it
     // stopped, across closing the dialog or the app; other versions' go
-    final root = Directory('${(await getTemporaryDirectory()).path}/update');
-    final key = digest?.replaceFirst('sha256:', '').substring(0, 16) ?? '$size';
+    final root = Directory(
+      '${(await getTemporaryDirectory()).path}/$cacheSubdir',
+    );
+    final key =
+        digest?.replaceFirst('sha256:', '').substring(0, 16) ??
+        (size > 0 ? '$size' : name.hashCode.toUnsigned(32).toRadixString(16));
     final dir = Directory('${root.path}/${key}_${_chunk >> 10}k');
-    if (root.existsSync()) {
+    if (cacheSubdir == 'update' && root.existsSync()) {
       for (final e in root.listSync()) {
         if (e.path != dir.path) e.deleteSync(recursive: true);
       }
     }
     dir.createSync(recursive: true);
     final done0 = File('${dir.path}/$name');
-    if (done0.existsSync() && done0.lengthSync() == size) {
+    if (size > 0 && done0.existsSync() && done0.lengthSync() == size) {
       try {
         await _verify(done0);
         received.value = size;
@@ -205,13 +226,27 @@ class UpdateDownload {
     try {
       stage.value = '连接 GitHub…';
       var location = await _locate(client);
+      var effectiveSize = size;
+      if (effectiveSize <= 0) {
+        effectiveSize = await _probeSize(client, location);
+        totalSize.value = effectiveSize;
+      }
+      if (done0.existsSync() && done0.lengthSync() == effectiveSize) {
+        try {
+          await _verify(done0);
+          received.value = effectiveSize;
+          return done0;
+        } on UpdateError {
+          // download again
+        }
+      }
       stage.value = '开始下载…';
       // the signed link expires after a while; ask again for a new one
       Future<String>? relocating;
       Future<String> relocate() =>
           relocating ??= _locate(client).whenComplete(() => relocating = null);
 
-      final parts = (size / _chunk).ceil();
+      final parts = (effectiveSize / _chunk).ceil();
       final files = [
         for (var i = 0; i < parts; i++) File('${dir.path}/$name.part$i'),
       ];
@@ -220,7 +255,8 @@ class UpdateDownload {
 
       Future<void> part(int i) async {
         final from = i * _chunk;
-        final to = (from + _chunk < size ? from + _chunk : size) - 1;
+        final to =
+            (from + _chunk < effectiveSize ? from + _chunk : effectiveSize) - 1;
         final file = files[i];
         for (var attempt = 0; ; attempt++) {
           if (_cancelled) throw const _Cancelled();
@@ -298,7 +334,7 @@ class UpdateDownload {
       for (final file in files) {
         file.deleteSync();
       }
-      if (apk.lengthSync() != size) {
+      if (apk.lengthSync() != effectiveSize) {
         throw const UpdateError('下载的文件大小不对，请重试');
       }
       await _verify(apk);
@@ -335,7 +371,7 @@ class UpdateDownload {
           },
           onError: (Object e) {
             error = e;
-            if (!askedApi) return askApi();
+            if (!askedApi && apiUrl != null) askApi();
             if (--pending == 0 && !found.isCompleted) found.completeError(e);
           },
         );
@@ -347,21 +383,42 @@ class UpdateDownload {
         final api = apiUrl;
         if (api != null) {
           ask(api, true);
-        } else if (--pending == 0) {
-          found.completeError(error ?? const HttpException('no location'));
         }
       };
       ask(url, false);
-      final later = Timer(const Duration(milliseconds: 2500), askApi);
+      final later = apiUrl != null
+          ? Timer(const Duration(milliseconds: 2500), askApi)
+          : null;
       try {
         return await found.future;
       } catch (e) {
         debugPrint('update locate: $e');
       } finally {
-        later.cancel();
+        later?.cancel();
       }
     }
     throw error ?? const HttpException('no location');
+  }
+
+  static Future<int> _probeSize(HttpClient client, String location) async {
+    final request = await client
+        .getUrl(Uri.parse(location))
+        .timeout(const Duration(seconds: 15));
+    request.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+    final response = await request.close().timeout(
+      const Duration(seconds: 15),
+    );
+    await response.drain<void>();
+    final contentRange = response.headers.value(HttpHeaders.contentRangeHeader);
+    if (contentRange != null) {
+      final slash = contentRange.lastIndexOf('/');
+      if (slash != -1) {
+        final total = int.tryParse(contentRange.substring(slash + 1).trim());
+        if (total != null && total > 0) return total;
+      }
+    }
+    if (response.contentLength > 0) return response.contentLength;
+    throw const UpdateError('无法获取文件大小');
   }
 
   static Future<String> _ask(HttpClient client, String from, bool api) async {

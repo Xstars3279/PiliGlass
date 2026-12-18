@@ -3,7 +3,7 @@ import 'package:PiliPlus/common/widgets/emote_tooltip.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart'
-    show tabBarView, platformClampingPhysics;
+    show tabBarView, platformAlwaysClampingPhysics;
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/image_type.dart';
 import 'package:PiliPlus/models_new/emote/emote.dart';
@@ -16,8 +16,13 @@ import 'package:material_ui/material_ui.dart';
 
 class EmotePanel extends StatefulWidget {
   final Function(Emote emote, double? width, double? height) onChoose;
+  final bool bottomSafeArea;
 
-  const EmotePanel({super.key, required this.onChoose});
+  const EmotePanel({
+    super.key,
+    required this.onChoose,
+    this.bottomSafeArea = true,
+  });
 
   @override
   State<EmotePanel> createState() => _EmotePanelState();
@@ -64,12 +69,8 @@ class _EmotePanelState extends State<EmotePanel>
                           final size = flag ? 40.0 : 60.0;
                           final isTextEmote = e.type == 4;
                           return GridView.builder(
-                            physics: platformClampingPhysics,
-                            padding: const EdgeInsets.only(
-                              left: 12,
-                              right: 12,
-                              bottom: 12,
-                            ),
+                            physics: platformAlwaysClampingPhysics,
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                             gridDelegate:
                                 SliverGridDelegateWithMaxCrossAxisExtent(
                                   maxCrossAxisExtent: isTextEmote ? 100 : size,
@@ -158,7 +159,8 @@ class _EmotePanelState extends State<EmotePanel>
                       Expanded(
                         child: TabBar(
                           controller: _emotePanelController.tabController,
-                          padding: const EdgeInsets.only(right: 60),
+                          tabAlignment: TabAlignment.start,
+                          padding: const EdgeInsets.only(right: 12),
                           dividerColor: Colors.transparent,
                           dividerHeight: 0,
                           isScrollable: true,
@@ -179,7 +181,8 @@ class _EmotePanelState extends State<EmotePanel>
                       ),
                     ],
                   ),
-                  SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
+                  if (widget.bottomSafeArea)
+                    SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
                 ],
               )
             : _errorWidget(),

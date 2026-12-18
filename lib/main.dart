@@ -9,6 +9,7 @@ import 'package:PiliPlus/common/motion/page_transition.dart';
 import 'package:PiliPlus/common/widgets/back_detector.dart';
 import 'package:PiliPlus/common/widgets/custom_toast.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
+import 'package:PiliPlus/common/widgets/debug/fps_overlay_hud.dart';
 import 'package:PiliPlus/common/widgets/scale_app.dart';
 import 'package:PiliPlus/common/widgets/scroll_behavior.dart';
 import 'package:PiliPlus/http/init.dart';
@@ -109,7 +110,9 @@ void main() async {
   }
   ScaledWidgetsFlutterBinding.instance.scaleFactor = Pref.uiScale;
   AppLicenses.register();
-  if (Pref.modernPageTransition) PiliPageTransition.install();
+  if (Pref.modernPageTransition) {
+    PiliPageTransition.install();
+  }
   await Future.wait([
     _initDownPath(),
     _initTmpPath(),
@@ -363,12 +366,14 @@ class MyApp extends StatelessWidget {
       );
     }
     if (PlatformUtils.isDesktop) {
-      return BackDetector(
-        onBack: _onBack,
-        child: child,
+      return FpsOverlayHud(
+        child: BackDetector(
+          onBack: _onBack,
+          child: child,
+        ),
       );
     }
-    return child;
+    return FpsOverlayHud(child: child);
   }
 
   /// from [DynamicColorBuilderState.initPlatformState]

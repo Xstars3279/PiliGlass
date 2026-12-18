@@ -109,7 +109,7 @@ class VideoCardH extends StatelessWidget {
                                     left: 0,
                                     right: 0,
                                     bottom: 0,
-                                    height: maxHeight * 0.4,
+                                    height: maxHeight * 0.45,
                                     child: const DecoratedBox(
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
@@ -117,25 +117,74 @@ class VideoCardH extends StatelessWidget {
                                           end: .bottomCenter,
                                           colors: [
                                             Color(0x00000000),
-                                            Color(0x99000000),
+                                            Color(0xA6000000),
                                           ],
                                         ),
                                       ),
                                     ),
                                   ),
-                                  if (progress != null && progress != 0) ...[
-                                    Positioned(
-                                      right: UiSpace.s8,
-                                      bottom: UiSpace.s8,
-                                      child: Text(
-                                        progress == -1
-                                            ? '已看完'
-                                            : '${DurationUtils.formatDuration(progress)}/${DurationUtils.formatDuration(videoItem.duration)}',
-                                        style: UiType.label.copyWith(
+                                  Positioned(
+                                    left: 6,
+                                    right: 6,
+                                    bottom: progress != null && progress != 0
+                                        ? 5
+                                        : 4,
+                                    child: Row(
+                                      spacing: 4,
+                                      children: [
+                                        StatWidget(
+                                          type: .play,
+                                          value: videoItem.stat.view,
+                                          iconSize: 11,
                                           color: Colors.white,
+                                          textStyle: const TextStyle(
+                                            fontSize: 10.5,
+                                            height: 1.1,
+                                            color: Colors.white,
+                                          ),
                                         ),
-                                      ),
+                                        if (videoItem.isLive != true)
+                                          StatWidget(
+                                            type: .danmaku,
+                                            value: videoItem.stat.danmu,
+                                            iconSize: 11,
+                                            color: Colors.white,
+                                            textStyle: const TextStyle(
+                                              fontSize: 10.5,
+                                              height: 1.1,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        const Spacer(),
+                                        if (progress != null && progress != 0)
+                                          Text(
+                                            progress == -1
+                                                ? '已看完'
+                                                : '${DurationUtils.formatDuration(progress)}/${DurationUtils.formatDuration(videoItem.duration)}',
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              height: 1.1,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        else if (videoItem.duration > 0)
+                                          Text(
+                                            DurationUtils.formatDuration(
+                                              videoItem.duration,
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              height: 1.1,
+                                              color: Colors.white,
+                                              fontFeatures: [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                          ),
+                                      ],
                                     ),
+                                  ),
+                                  if (progress != null && progress != 0)
                                     Positioned(
                                       left: 0,
                                       bottom: 0,
@@ -148,19 +197,6 @@ class VideoCardH extends StatelessWidget {
                                         progress: progress == -1
                                             ? 1
                                             : progress / videoItem.duration,
-                                      ),
-                                    ),
-                                  ] else if (videoItem.duration > 0)
-                                    Positioned(
-                                      right: UiSpace.s8,
-                                      bottom: UiSpace.s8,
-                                      child: Text(
-                                        DurationUtils.formatDuration(
-                                          videoItem.duration,
-                                        ),
-                                        style: UiType.label.copyWith(
-                                          color: Colors.white,
-                                        ),
                                       ),
                                     ),
                                 ] else ...[
@@ -295,41 +331,18 @@ class VideoCardH extends StatelessWidget {
                 overflow: .ellipsis,
               ),
             ),
-            if (videoItem.isLive != true)
+            if (pubdate.trim().isNotEmpty)
               Padding(
                 // room for 更多
                 padding: const .only(right: 28),
-                child: Row(
-                  spacing: UiSpace.s12,
-                  children: [
-                    StatWidget(
-                      type: .play,
-                      value: videoItem.stat.view,
-                      color: theme.colorScheme.onSurfaceVariant,
-                      textStyle: UiType.caption.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    StatWidget(
-                      type: .danmaku,
-                      value: videoItem.stat.danmu,
-                      color: theme.colorScheme.onSurfaceVariant,
-                      textStyle: UiType.caption.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        pubdate.trim(),
-                        maxLines: 1,
-                        overflow: .ellipsis,
-                        style: UiType.caption.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  pubdate.trim(),
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                  style: UiType.caption.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
           ] else ...[

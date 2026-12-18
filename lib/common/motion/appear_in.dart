@@ -37,7 +37,6 @@ class _AppearInState extends State<AppearIn>
     super.initState();
     if (!_play()) {
       _skipped = true;
-      _controller.value = 1;
     }
   }
 
@@ -96,11 +95,10 @@ class _RiseInState extends State<RiseIn>
     final still = position != null && !position.isScrollingNotifier.value;
     if (!still || _RiseScope.of(context)) {
       _skipped = true;
-      _controller.value = 1;
       return;
     }
     // staggered by where the card lands on screen, top first
-    _controller.value = 0;
+    _controller ??= AnimationController.unbounded(vsync: this, value: 0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
@@ -122,38 +120,42 @@ mixin _Rise<T extends StatefulWidget>
   static const _stagger = Duration(milliseconds: 40);
   static const _maxStaggered = 8;
 
-  late final _controller = AnimationController.unbounded(
-    vsync: this,
-    value: 0,
-  );
+  AnimationController? _controller;
   Timer? _timer;
   bool _skipped = false;
 
   void _rise(int index) {
     _timer?.cancel();
-    _controller.value = 0;
+    final controller = (_controller ??= AnimationController.unbounded(
+      vsync: this,
+      value: 0,
+    ))..value = 0;
     _timer = Timer(_stagger * math.min(index, _maxStaggered), () {
-      if (mounted) _controller.springTo(1, Springs.bouncy);
+      if (mounted) controller.springTo(1, Springs.bouncy);
     });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   Widget _buildRise(BuildContext context, Widget child) {
-    if (_skipped || !GlassFeatures.riseIn || MediaQuery.disableAnimationsOf(context)) {
+    final controller = _controller;
+    if (_skipped ||
+        controller == null ||
+        !GlassFeatures.riseIn ||
+        MediaQuery.disableAnimationsOf(context)) {
       return child;
     }
     return AnimatedBuilder(
-      animation: _controller,
+      animation: controller,
       // the same wrappers at rest: dropping them when done would remount the
       // card (and reload its image)
       builder: (context, child) {
-        final t = _controller.value;
+        final t = controller.value;
         return Opacity(
           // not from 0: the skeleton is gone by now, and a fully blank
           // first frame would flash

@@ -108,7 +108,7 @@ class _MemberPageState extends State<MemberPage> {
               if (response != null) {
                 return [
                   DynamicSliverAppBar.medium(
-                    leading: const GlassBackButton(),
+                    leading: const GlassBackButton(liquid: true),
                     actions: _actions(theme),
                     title: Text(_userController.username ?? ''),
                     flexibleSpace: Obx(
@@ -136,7 +136,7 @@ class _MemberPageState extends State<MemberPage> {
               return [
                 SliverAppBar(
                   pinned: true,
-                  leading: const GlassBackButton(),
+                  leading: const GlassBackButton(liquid: true),
                   actions: _actions(theme),
                   title: GestureDetector(
                     onTap: _userController.onReload,
@@ -368,6 +368,7 @@ class _MemberPageState extends State<MemberPage> {
         if (_userController.reserves?.isNotEmpty ?? false)
           _reserveBtn(_userController.reserves!, theme),
         GlassIconButton(
+          liquid: true,
           tapSize: 44,
           tooltip: '搜索',
           onTap: () => Get.toNamed(
@@ -610,6 +611,7 @@ class _MemberPageState extends State<MemberPage> {
               ],
           ],
           targetBuilder: (open) => GlassIconButton(
+            liquid: true,
             tapSize: 44,
             tooltip: MaterialLocalizations.of(context).showMenuTooltip,
             onTap: open,

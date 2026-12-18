@@ -125,17 +125,14 @@ class VideoCardV extends StatelessWidget {
               ),
             ),
           ),
-          // 更多: a 20 icon on a 40 tap target, centered 10 in from the
-          // card's right edge, its box reaching just into the gap between
-          // the columns rather than over the next card
           if (videoItem.goto == 'av')
             Positioned(
-              right: -UiSpace.gridColumn,
-              bottom: -10,
-              width: 40,
-              height: 40,
+              right: -2,
+              bottom: -6,
+              width: 36,
+              height: 36,
               child: VideoPopupMenu(
-                iconSize: 20,
+                iconSize: 19,
                 videoItem: videoItem,
                 onRemove: onRemove,
               ),

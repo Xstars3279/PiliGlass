@@ -39,12 +39,69 @@ class PgcRankItem extends StatelessWidget {
                 aspectRatio: Style.aspectRatio3x4,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    return NetworkImgLayer(
-                      width: constraints.maxWidth,
-                      height: constraints.maxHeight,
-                      src: item.cover,
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(6),
+                    return ClipRRect(
+                      borderRadius: const BorderRadius.all(Radius.circular(6)),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          NetworkImgLayer(
+                            width: constraints.maxWidth,
+                            height: constraints.maxHeight,
+                            src: item.cover,
+                            borderRadius: BorderRadius.zero,
+                          ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: constraints.maxHeight * 0.42,
+                            child: const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0x00000000),
+                                    Color(0xA6000000),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (item.stat != null)
+                            Positioned(
+                              left: 6,
+                              right: 6,
+                              bottom: 4,
+                              child: Row(
+                                spacing: 6,
+                                children: [
+                                  StatWidget(
+                                    type: StatType.play,
+                                    value: item.stat!.view,
+                                    iconSize: 11,
+                                    color: Colors.white,
+                                    textStyle: const TextStyle(
+                                      fontSize: 10.5,
+                                      height: 1.1,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  StatWidget(
+                                    type: StatType.follow,
+                                    value: item.stat!.follow,
+                                    iconSize: 11,
+                                    color: Colors.white,
+                                    textStyle: const TextStyle(
+                                      fontSize: 10.5,
+                                      height: 1.1,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                     );
                   },
@@ -58,7 +115,7 @@ class PgcRankItem extends StatelessWidget {
                     Expanded(
                       child: Text(item.title!),
                     ),
-                    if (item.newEp?.indexShow?.isNotEmpty == true) ...[
+                    if (item.newEp?.indexShow?.isNotEmpty == true)
                       Text(
                         item.newEp!.indexShow!,
                         maxLines: 1,
@@ -69,21 +126,6 @@ class PgcRankItem extends StatelessWidget {
                           overflow: TextOverflow.clip,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                    ],
-                    Row(
-                      children: [
-                        StatWidget(
-                          type: StatType.play,
-                          value: item.stat!.view,
-                        ),
-                        const SizedBox(width: 8),
-                        StatWidget(
-                          type: StatType.follow,
-                          value: item.stat!.follow,
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),

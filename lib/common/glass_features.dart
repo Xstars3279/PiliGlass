@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:get/get.dart';
 
 /// PiliGlass's own features, each with its switch in 设置 › PiliGlass 特性
@@ -25,7 +26,17 @@ abstract final class GlassFeatures {
       actionPopKey = 'glassActionPop',
       updateDohKey = 'glassUpdateDoh',
       centerTabsKey = 'glassCenterTabs',
-      railWidthKey = 'glassRailWidth';
+      railWidthKey = 'glassRailWidth',
+      fpsOverlayKey = 'glassFpsOverlay';
+
+  static final ValueNotifier<bool> fpsOverlayNotifier = ValueNotifier<bool>(
+    GStorage.setting.get(fpsOverlayKey, defaultValue: false) as bool,
+  );
+
+  static Future<void> setFpsOverlay(bool v) async {
+    fpsOverlayNotifier.value = v;
+    await GStorage.setting.put(fpsOverlayKey, v);
+  }
 
   static bool _get(String key) =>
       GStorage.setting.get(key, defaultValue: true) as bool;

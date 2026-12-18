@@ -325,6 +325,7 @@ class VideoPopupMenu extends StatelessWidget {
         icon: Icon(Icons.more_vert_outlined, size: iconSize ?? 18),
         color: Theme.of(context).colorScheme.outline,
         size: 30,
+        showShadow: false,
         onTap: open,
       ),
     );

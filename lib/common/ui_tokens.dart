@@ -1,5 +1,6 @@
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/storage.dart';
+import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flex_seed_scheme/flex_seed_scheme.dart' show FlexSchemeVariant;
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +45,7 @@ abstract final class UiSpace {
   static const double section = s24;
 
   /// the dock: its height, and its gap to the bottom's safe area
-  static const double dock = 64;
+  static double get dock => UiGlass.dockHeight;
   static const double dockGap = s8;
 
   /// the room under a list on a page with the dock, so its last row
@@ -121,7 +122,7 @@ abstract final class UiColor {
     );
     return scheme.copyWith(
       // the page
-      surface: dark ? n.surface : const Color.fromARGB(255, 239, 237, 240),
+      surface: dark ? n.surface : const Color.fromARGB(255, 245, 245, 247),
       // the white blocks on it
       surfaceContainerLow: dark ? n.surfaceContainer : n.surfaceContainerLowest,
       surfaceContainerLowest: n.surfaceContainerLowest,
@@ -148,6 +149,16 @@ abstract final class UiColor {
 /// 增强 is the redesign's look until now, the level that used to be called
 /// 极致. 极致 is the liquid glass of v0.1.4: the shell a clear lens, and the
 /// panels bend what is behind them as well.
+enum DockSizeLevel {
+  compact('紧凑 (54dp)', 54),
+  medium('适中 (59dp)', 59),
+  standard('标准 (64dp)', 64);
+
+  const DockSizeLevel(this.label, this.height);
+  final String label;
+  final double height;
+}
+
 enum UiGlassLevel {
   none('无'),
   standard('标准'),
@@ -244,6 +255,19 @@ abstract final class UiGlass {
   static bool extremeSheetRefraction =
       GStorage.setting.get(extremeSheetRefractionKey, defaultValue: true)
           as bool;
+
+  static const String dockSizeKey = SettingBoxKey.dockSize;
+  static int _dockSizeIndex =
+      (GStorage.setting.get(dockSizeKey, defaultValue: 1) as int).clamp(0, 2);
+
+  static DockSizeLevel get dockSize => DockSizeLevel.values[_dockSizeIndex];
+  static double get dockHeight => dockSize.height;
+
+  static Future<void> setDockSize(DockSizeLevel size) async {
+    _dockSizeIndex = size.index;
+    revision.value++;
+    await GStorage.setting.put(dockSizeKey, size.index);
+  }
 
   static Future<void> setExtremeShellAlpha(double v) async {
     extremeShellAlpha = v.clamp(0.0, 0.60);

@@ -141,7 +141,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   }
 
   Widget buildEmojiPickerPanel() {
-    double height = MediaQuery.isTabletOf(context) ? 300 : 170;
+    double height = MediaQuery.isTabletOf(context) ? 320 : 280;
     final keyboardHeight = controller.keyboardHeight;
     if (keyboardHeight != 0) {
       height = max(height, keyboardHeight);

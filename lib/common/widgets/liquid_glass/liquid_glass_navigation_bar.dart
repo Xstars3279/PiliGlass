@@ -46,16 +46,11 @@ final _pullSpring = SpringDescription.withDurationAndBounce(
 const _kPullLimit = 7 / 32;
 const _kPullStretch = 0.5;
 
-const _kBarHeight = UiSpace.dock;
 const _kBarPadding = 4.0;
-// the selected tab's pill, 4 inside the bar all round, so its round and the
-// bar's are concentric: 32 - 4 = 28 = pill height / 2
-const _kPillHeight = 56.0;
 const _kTabWidth = 82.0;
 // pressed, the pill swells to 78 high as it always did, whatever its height
 // at rest; and as wide as it always grew
 const _kPressedScaleX = 78 / 56;
-const _kPressedScaleY = 78 / _kPillHeight;
 // dock: the bar and the search button side by side
 const _kDockGap = UiSpace.s8;
 const _kDockEdge = 16.0;
@@ -204,9 +199,9 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
 
   /// [_kTabWidth], narrower where the dock would not fit otherwise, e.g. a
   /// small screen, a large UI scale or split screen; set on layout
-  double _tabWidth = _kTabWidth;
+  late double _tabWidth = _tabWidthMax;
 
-  double get _width => _count * _tabWidth + 2 * _kBarPadding;
+  double get _width => _count * _tabWidth + 2 * _barPadding;
 
   @override
   void didUpdateWidget(LiquidGlassNavigationBar oldWidget) {
@@ -277,7 +272,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
   /// the tab under [x], in tabs, centered: 0 in the middle of the first;
   /// past the end tabs it pulls back like rubber
   double _positionAt(double x) =>
-      LensMotion.banded((x - _kBarPadding) / _tabWidth - 0.5, _lastIndex);
+      LensMotion.banded((x - _barPadding) / _tabWidth - 0.5, _lastIndex);
 
   int _indexAt(double position) => position.round().clamp(0, _lastIndex);
 
@@ -302,7 +297,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
       ..addPosition(event.timeStamp, event.localPosition);
     _press.animateTo(1);
     _scaleX.animateTo(_kPressedScaleX);
-    _scaleY.animateTo(_kPressedScaleY);
+    _scaleY.animateTo(_pressedScaleY);
     _pressedIndex = _indexAt(_positionAt(event.localPosition.dx));
     _travelTo(_pressedIndex);
   }
@@ -318,7 +313,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
     // the bar goes after a finger that leaves it, as far as rubber lets it
     final overshoot = x - x.clamp(0.0, _width);
     _pull.animateTo(
-      LensMotion.rubberBand(overshoot, _kBarHeight * _kPullLimit),
+      LensMotion.rubberBand(overshoot, _barHeight * _kPullLimit),
     );
     final position = _positionAt(x);
     _position.animateTo(position, spring: LensMotion.drag);
@@ -390,13 +385,15 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                 scale: scale,
                 child: Column(
                   mainAxisAlignment: .center,
-                  spacing: 1,
+                  spacing: _barHeight <= 56 ? 0 : 1,
                   children: [
                     selected ? e.selectedIcon : e.icon,
                     Text(
                       e.label,
                       maxLines: 1,
-                      style: UiType.label,
+                      style: UiType.label.copyWith(
+                        fontSize: (UiType.label.fontSize ?? 11) * _dockScale,
+                      ),
                     ),
                   ],
                 ),
@@ -407,6 +404,15 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
     );
   }
 
+  double get _barHeight => UiSpace.dock;
+  double get _dockScale => _barHeight / 64.0;
+  double get _barPadding => _kBarPadding * _dockScale;
+  double get _dockGap => _kDockGap * _dockScale;
+  double get _dockEdge => _kDockEdge * _dockScale;
+  double get _tabWidthMax => _kTabWidth * _dockScale;
+  double get _pillHeight => _barHeight - 2 * _barPadding;
+  double get _pressedScaleY => 78 / _pillHeight;
+
   /// The bar with its indicator, at full width.
   Widget _fullBar({
     required ColorScheme colorScheme,
@@ -415,7 +421,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
     required Color selectedFill,
     required Widget baseTabs,
   }) {
-    const barRadius = Radius.circular(_kBarHeight / 2);
+    final barRadius = Radius.circular(_barHeight / 2);
     final press = _press.value.clamp(0.0, 1.0);
     final panelOffset = _panelOffset;
 
@@ -427,13 +433,13 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
     final stretch = _pullStretch;
 
     final pillCenter = Offset(
-      _kBarPadding + (_position.value + 0.5) * _tabWidth + panelOffset,
-      _kBarHeight / 2,
+      _barPadding + (_position.value + 0.5) * _tabWidth + panelOffset,
+      _barHeight / 2,
     );
     final pillRect = Rect.fromCenter(
       center: pillCenter,
       width: _tabWidth * scaleX,
-      height: _kPillHeight * scaleY,
+      height: _pillHeight * scaleY,
     );
     final pillRRect = RRect.fromRectAndRadius(
       pillRect,
@@ -495,10 +501,10 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                     rect: Rect.fromCenter(
                       center: Offset(
                         _width / 2 + panelOffset,
-                        _kBarHeight / 2,
+                        _barHeight / 2,
                       ),
                       width: _width * barScale * stretch + 2,
-                      height: _kPillHeight,
+                      height: _pillHeight,
                     ),
                     child: LiquidGlass(
                       blurSigma: UiGlass.shellBlur,
@@ -542,9 +548,9 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
             clipper: _PillClipper(pillRRect, inverse: true),
             child: Padding(
               padding: .only(
-                left: _kBarPadding + panelOffset,
-                top: _kBarPadding,
-                bottom: _kBarPadding,
+                left: _barPadding + panelOffset,
+                top: _barPadding,
+                bottom: _barPadding,
               ),
               child: baseTabs,
             ),
@@ -556,12 +562,15 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
             clipper: _PillClipper(pillRRect),
             child: Padding(
               padding: .only(
-                left: _kBarPadding + panelOffset,
-                top: _kBarPadding,
-                bottom: _kBarPadding,
+                left: _barPadding + panelOffset,
+                top: _barPadding,
+                bottom: _barPadding,
               ),
               child: IconTheme.merge(
-                data: IconThemeData(size: 24, color: colorScheme.primary),
+                data: IconThemeData(
+                  size: 24 * _dockScale,
+                  color: colorScheme.primary,
+                ),
                 child: DefaultTextStyle.merge(
                   style: TextStyle(color: colorScheme.primary),
                   child: _tabs(
@@ -609,7 +618,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
     required Widget baseTabs,
     required double collapse,
   }) {
-    const barRadius = Radius.circular(_kBarHeight / 2);
+    final barRadius = Radius.circular(_barHeight / 2);
     final tabsOpacity = (1 - collapse * 4).clamp(0.0, 1.0);
     final iconOpacity = (collapse * 3 - 1.4).clamp(0.0, 1.0);
     return Stack(
@@ -640,9 +649,9 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
         ),
         if (tabsOpacity > 0)
           Positioned(
-            left: _kBarPadding,
-            top: _kBarPadding,
-            bottom: _kBarPadding,
+            left: _barPadding,
+            top: _barPadding,
+            bottom: _barPadding,
             child: Opacity(
               opacity: tabsOpacity,
               // the tabs grow with the bar, so they pop out with it
@@ -659,7 +668,10 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
               opacity: iconOpacity,
               child: Center(
                 child: IconTheme.merge(
-                  data: IconThemeData(size: 26, color: colorScheme.primary),
+                  data: IconThemeData(
+                    size: 26 * _dockScale,
+                    color: colorScheme.primary,
+                  ),
                   child: widget.destinations[_currentIndex].selectedIcon,
                 ),
               ),
@@ -675,7 +687,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
     required bool isDark,
     required Color barTint,
   }) {
-    const radius = Radius.circular(_kBarHeight / 2);
+    final radius = Radius.circular(_barHeight / 2);
     final action = widget.action;
     final hintOpacity = action != null
         ? 0.0
@@ -712,12 +724,14 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
             saturation: UiGlass.saturation,
             color: barTint,
             child: Padding(
-              padding: const .symmetric(horizontal: (_kBarHeight - 24) / 2),
-              child: Row(
-                spacing: 10,
-                children: [
-                  // the icon pops when the tab swaps the button's action
-                  AnimatedSwitcher(
+              padding: .symmetric(horizontal: (_barHeight - 24 * _dockScale) / 2),
+              child: IconTheme.merge(
+                data: IconThemeData(size: 24 * _dockScale),
+                child: Row(
+                  spacing: 10 * _dockScale,
+                  children: [
+                    // the icon pops when the tab swaps the button's action
+                    AnimatedSwitcher(
                     duration: const Duration(milliseconds: 700),
                     switchInCurve: SpringCurve(
                       Springs.bouncy,
@@ -746,13 +760,14 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                           softWrap: false,
                           overflow: .fade,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: 15 * _dockScale,
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -765,19 +780,19 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: UiGlass.revision,
+      builder: (context, _) => _buildBar(context),
+    );
+  }
+
+  Widget _buildBar(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = colorScheme.brightness == .dark;
     final viewPadding = MediaQuery.viewPaddingOf(context);
     final barTint = UiGlass.shell(colorScheme);
     final selectedFill = UiGlass.dockSelected(colorScheme);
 
-    final baseTabs = IconTheme.merge(
-      data: IconThemeData(size: 24, color: colorScheme.onSurfaceVariant),
-      child: DefaultTextStyle.merge(
-        style: TextStyle(color: colorScheme.onSurfaceVariant),
-        child: _tabs(selected: false),
-      ),
-    );
     final hasSearch = widget.onSearch != null;
 
     final dock = Padding(
@@ -792,15 +807,25 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
           final w = constraints.maxWidth;
           // room for the tabs beside the search button, edges and gap kept
           final room = hasSearch
-              ? w - 2 * _kDockEdge - _kDockGap - _kBarHeight
+              ? w - 2 * _dockEdge - _dockGap - _barHeight
               : w;
-          _tabWidth = ((room - 2 * _kBarPadding) / _count).clamp(
-            48.0,
-            _kTabWidth,
+          _tabWidth = ((room - 2 * _barPadding) / _count).clamp(
+            48.0 * _dockScale,
+            _tabWidthMax,
+          );
+          final baseTabs = IconTheme.merge(
+            data: IconThemeData(
+              size: 24 * _dockScale,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: colorScheme.onSurfaceVariant),
+              child: _tabs(selected: false),
+            ),
           );
           return SizedBox(
             width: hasSearch ? w : _width,
-            height: _kBarHeight,
+            height: _barHeight,
             child: AnimatedBuilder(
               animation: _animation,
               builder: (context, _) {
@@ -808,10 +833,10 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                 final mini = hasSearch ? _mini.value : 0.0;
                 final search = hasSearch ? _search.value : 0.0;
                 final collapse = mini > search ? mini : search;
-                const circle = _kBarHeight;
-                const edge = _kDockEdge;
+                final circle = _barHeight;
+                final edge = _dockEdge;
                 final groupX = hasSearch
-                    ? (w - (_width + _kDockGap + circle)) / 2
+                    ? (w - (_width + _dockGap + circle)) / 2
                     : 0.0;
                 final barX = lerpDouble(groupX, edge, collapse)!;
                 final barW = lerpDouble(
@@ -821,16 +846,16 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                 )!.clamp(circle * 0.8, double.infinity);
                 final searchX = lerpDouble(
                   lerpDouble(
-                    groupX + _width + _kDockGap,
+                    groupX + _width + _dockGap,
                     w - edge - circle,
                     mini,
                   ),
-                  edge + circle + _kDockGap,
+                  edge + circle + _dockGap,
                   search,
                 )!;
                 final searchW = lerpDouble(
                   circle,
-                  w - edge * 2 - circle - _kDockGap,
+                  w - edge * 2 - circle - _dockGap,
                   search,
                 )!.clamp(circle * 0.8, double.infinity);
 
@@ -867,7 +892,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                       left: barX,
                       top: 0,
                       width: barW,
-                      height: _kBarHeight,
+                      height: _barHeight,
                       child: Listener(
                         behavior: .opaque,
                         onPointerDown: _onPointerDown,
@@ -882,7 +907,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                         left: searchX,
                         top: 0,
                         width: searchW,
-                        height: _kBarHeight,
+                        height: _barHeight,
                         child: _searchButton(
                           colorScheme: colorScheme,
                           isDark: isDark,

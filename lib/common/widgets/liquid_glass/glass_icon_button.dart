@@ -25,6 +25,7 @@ class GlassIconButton extends StatelessWidget {
     this.liquid = false,
     this.selected = false,
     this.enabled = true,
+    this.showShadow = true,
   });
 
   final Widget icon;
@@ -38,6 +39,7 @@ class GlassIconButton extends StatelessWidget {
   final bool liquid;
   final bool selected;
   final bool enabled;
+  final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
@@ -82,10 +84,12 @@ class GlassIconButton extends StatelessWidget {
                 child: child,
               );
         return CustomPaint(
-          painter: GlassShadowPainter.of(
-            radius: radius,
-            shadow: UiGlass.shadowIn(colorScheme, UiGlass.shellShadow),
-          ),
+          painter: showShadow
+              ? GlassShadowPainter.of(
+                  radius: radius,
+                  shadow: UiGlass.shadowIn(colorScheme, UiGlass.shellShadow),
+                )
+              : null,
           foregroundPainter: GlassRimPainter(
             radius: radius,
             // a light outline, not the full lit rim of a larger panel

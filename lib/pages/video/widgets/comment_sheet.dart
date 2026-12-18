@@ -5,12 +5,15 @@ import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/pages/common/publish/publish_route.dart';
 import 'package:PiliPlus/common/motion/springs.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_menu.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_painters.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/liquid_glass.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:PiliPlus/http/loading_state.dart';
+import 'package:PiliPlus/models/common/reply/reply_sort_type.dart';
 import 'package:PiliPlus/pages/video/reply/controller.dart';
 import 'package:PiliPlus/pages/video/reply/view.dart';
 import 'package:PiliPlus/pages/video/reply_reply/view.dart';
@@ -999,13 +1002,38 @@ class _CommentSheetState extends State<CommentSheet>
                               );
                             }),
                             const Spacer(),
-                            Obx(
-                              () => TextButton.icon(
-                                onPressed: _replyCtr.queryBySort,
-                                icon: const Icon(Icons.sort_rounded, size: 18),
-                                label: Text(_replyCtr.sortType.value.descShort),
-                              ),
-                            ),
+                            Obx(() {
+                              final sortType = _replyCtr.sortType.value;
+                              return GlassPopupAnchor<ReplySortType>(
+                                itemBuilder: (context) => [
+                                  for (final type in const [
+                                    ReplySortType.hot,
+                                    ReplySortType.time,
+                                  ])
+                                    PopupMenuItem<ReplySortType>(
+                                      value: type,
+                                      onTap: () => _replyCtr.setSortType(type),
+                                      child: Text(
+                                        type.descShort,
+                                        style: type == sortType
+                                            ? TextStyle(
+                                                color: colorScheme.primary,
+                                                fontWeight: FontWeight.w600,
+                                              )
+                                            : null,
+                                      ),
+                                    ),
+                                ],
+                                targetBuilder: (open) => TextButton.icon(
+                                  onPressed: open,
+                                  icon: const Icon(
+                                    Icons.sort_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(sortType.descShort),
+                                ),
+                              );
+                            }),
                             IconButton(
                               tooltip: '关闭',
                               onPressed: _close,
@@ -1163,52 +1191,60 @@ class _InputBar extends StatelessWidget {
             Positioned.fill(
               child: LiquidPress(
                 maxGrowth: 8,
-                child: CustomPaint(
-                  painter: GlassShadowPainter.of(
-                    radius: radius,
-                    shadow: UiGlass.shadowIn(colorScheme, UiGlass.panelShadow),
-                  ),
-                  foregroundPainter: GlassRimPainter(
-                    radius: radius,
-                    opacity: UiGlass.refraction ? 0.75 : 0,
-                    isDark: isDark,
-                    edge: UiGlass.edge(colorScheme),
-                  ),
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: UiGlass.panel(
-                        colorScheme,
-                      ).withValues(alpha: UiGlass.clear ? 0.94 : 1.0),
-                      shape: const StadiumBorder(),
+                child: ListenableBuilder(
+                  listenable: UiGlass.revision,
+                  builder: (context, child) => CustomPaint(
+                    painter: GlassShadowPainter.of(
+                      radius: radius,
+                      shadow: UiGlass.shadowIn(colorScheme, UiGlass.shellShadow),
                     ),
-                    child: Padding(
-                      padding: const .symmetric(horizontal: 18),
-                      child: Row(
-                        spacing: 10,
-                        children: [
-                          Icon(
-                            Icons.edit_outlined,
-                            size: 20,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          Expanded(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: .ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
+                    foregroundPainter: GlassRimPainter(
+                      radius: radius,
+                      opacity: UiGlass.rim,
+                      isDark: isDark,
+                      edge: UiGlass.edge(colorScheme),
+                    ),
+                    child: LiquidGlass(
+                      radius: 22,
+                      blurSigma: UiGlass.shellBlur,
+                      refractionHeight: UiGlass.refraction
+                          ? 20 * UiGlass.shellRefractionScale
+                          : 0,
+                      refractionAmount: UiGlass.refraction
+                          ? 20 * UiGlass.shellRefractionScale
+                          : 0,
+                      saturation: UiGlass.saturation,
+                      color: UiGlass.shell(colorScheme),
+                      child: child,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const .symmetric(horizontal: 18),
+                    child: Row(
+                      spacing: 10,
+                      children: [
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        Expanded(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: .ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          Icon(
-                            Icons.sentiment_satisfied_alt_outlined,
-                            size: 22,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
+                        ),
+                        Icon(
+                          Icons.sentiment_satisfied_alt_outlined,
+                          size: 22,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   ),
                 ),

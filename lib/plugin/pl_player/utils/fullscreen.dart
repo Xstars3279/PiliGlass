@@ -57,8 +57,8 @@ Future<void>? fullMode() {
 
 bool _showSystemBar = true;
 bool get showSystemBar_ => _showSystemBar;
-Future<void>? hideSystemBar() {
-  if (!_showSystemBar) {
+Future<void>? hideSystemBar({bool force = false}) {
+  if (!force && !_showSystemBar) {
     return null;
   }
   _showSystemBar = false;
