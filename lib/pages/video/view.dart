@@ -666,7 +666,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                                 isNested: true,
                                 floatingOverlay: true,
                               ),
-                            if (_shouldShowSeasonPanel) seasonPanel,
+                            if (_shouldShowSeasonPanel)
+                              seasonPanel(floatingOverlay: true),
                           ],
                         ),
                       )
@@ -689,7 +690,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                                 if (videoDetailController.showReply &&
                                     !_replyInSheet)
                                   videoReplyPanel(isNested: true),
-                                if (_shouldShowSeasonPanel) seasonPanel,
+                                if (_shouldShowSeasonPanel) seasonPanel(),
                               ],
                             ),
                           ),
@@ -913,7 +914,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                           ),
                           if (videoDetailController.showReply)
                             videoReplyPanel(floatingOverlay: true),
-                          if (_shouldShowSeasonPanel) seasonPanel,
+                          if (_shouldShowSeasonPanel)
+                            seasonPanel(floatingOverlay: true),
                         ],
                       ),
                     )
@@ -931,7 +933,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                               ),
                               if (videoDetailController.showReply)
                                 videoReplyPanel(),
-                              if (_shouldShowSeasonPanel) seasonPanel,
+                              if (_shouldShowSeasonPanel) seasonPanel(),
                             ],
                           ),
                         ),
@@ -990,7 +992,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                               children: [
                                 if (videoDetailController.showReply)
                                   videoReplyPanel(floatingOverlay: true),
-                                if (_shouldShowSeasonPanel) seasonPanel,
+                                if (_shouldShowSeasonPanel)
+                                  seasonPanel(floatingOverlay: true),
                               ],
                             ),
                           )
@@ -1003,7 +1006,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                                   children: [
                                     if (videoDetailController.showReply)
                                       videoReplyPanel(),
-                                    if (_shouldShowSeasonPanel) seasonPanel,
+                                    if (_shouldShowSeasonPanel) seasonPanel(),
                                   ],
                                 ),
                               ),
@@ -1108,7 +1111,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                             ),
                           if (videoDetailController.showReply)
                             videoReplyPanel(floatingOverlay: true),
-                          if (_shouldShowSeasonPanel) seasonPanel,
+                          if (_shouldShowSeasonPanel)
+                            seasonPanel(floatingOverlay: true),
                         ],
                       ),
                     )
@@ -1145,7 +1149,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                                 ),
                               if (videoDetailController.showReply)
                                 videoReplyPanel(),
-                              if (_shouldShowSeasonPanel) seasonPanel,
+                              if (_shouldShowSeasonPanel) seasonPanel(),
                             ],
                           ),
                         ),
@@ -1238,7 +1242,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                         ),
                         if (videoDetailController.showReply)
                           Expanded(child: videoReplyPanel()),
-                        if (shouldShowSeasonPanel) Expanded(child: seasonPanel),
+                        if (shouldShowSeasonPanel)
+                          Expanded(child: seasonPanel()),
                       ],
                     ),
                   ),
@@ -1982,9 +1987,15 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     return KeepAliveWrapper(child: child);
   }
 
-  Widget get seasonPanel {
-    if (videoDetailController.isUgc) return ugcSeasonPanel;
-    return pgcSeasonPanel;
+  /// [floatingOverlay]: the floating glass tab capsule sits above this
+  /// panel, as over the related videos and the comments, so leave it the
+  /// same room instead of drawing the panel header underneath it.
+  Widget seasonPanel({bool floatingOverlay = false}) {
+    final child = videoDetailController.isUgc
+        ? ugcSeasonPanel
+        : pgcSeasonPanel;
+    if (!floatingOverlay) return child;
+    return Padding(padding: const .only(top: 44), child: child);
   }
 
   Widget get pgcSeasonPanel {
