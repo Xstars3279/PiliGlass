@@ -158,7 +158,6 @@ dependencies:
   screen_brightness_platform_interface: ^2.1.0
   screen_retriever: ^0.3.0
   share_plus: ^13.1.0
-  sherpa_onnx: ^1.12.20
   stream_transform: ^2.1.1
   super_sliver_list:
     git:

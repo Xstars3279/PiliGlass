@@ -108,7 +108,7 @@ class _SettingPageState extends State<SettingPage> {
     ),
     _SettingsModel(
       type: .aiSubtitleSetting,
-      subtitle: '本地模型下载、语音识别语言、字幕缓存上限',
+      subtitle: '云端 API 配置、识别语言、字幕缓存管理',
       icon: Icon(Icons.subtitles_outlined),
     ),
     _SettingsModel(

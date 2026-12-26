@@ -15,7 +15,6 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         UpdateInstaller.register(flutterEngine, this)
         Mp4Exporter.register(flutterEngine, this)
-        AudioPcmExtractor.register(flutterEngine, this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "piliglass/app")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

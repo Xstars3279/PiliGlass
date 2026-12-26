@@ -9,7 +9,6 @@ import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/home/rcmd/result.dart';
 import 'package:PiliPlus/models/model_video.dart';
 import 'package:PiliPlus/models_new/space/space_archive/item.dart';
-import 'package:PiliPlus/pages/mine/controller.dart';
 import 'package:PiliPlus/pages/search/widgets/search_text.dart';
 import 'package:PiliPlus/pages/video/ai_conclusion/view.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
@@ -45,8 +44,8 @@ class VideoPopupMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassPopupAnchor<Object?>(
-      minWidth: Revamp.enabled ? 180 : 112,
-      maxWidth: Revamp.enabled ? 280 : 200,
+      minWidth: Revamp.enabled ? 184 : 112,
+      maxWidth: Revamp.enabled ? 184 : 200,
       itemBuilder: (context) => _items(
           [
                 if (videoItem.bvid?.isNotEmpty == true) ...[
@@ -313,13 +312,6 @@ class VideoPopupMenu extends StatelessWidget {
                     ),
                   ),
                 ],
-                _VideoCustomAction(
-                  "${MineController.anonymity.value ? '退出' : '进入'}无痕模式",
-                  MineController.anonymity.value
-                      ? const Icon(MdiIcons.incognitoOff, size: 16)
-                      : const Icon(MdiIcons.incognito, size: 16),
-                  MineController.onChangeAnonymity,
-                ),
               ]),
       targetBuilder: (open) => GlassIconButton(
         icon: Icon(Icons.more_vert_outlined, size: iconSize ?? 18),
@@ -361,7 +353,7 @@ class VideoPopupMenu extends StatelessWidget {
         PopupMenuItem(
           height: 48,
           onTap: e.onTap,
-          padding: const EdgeInsets.symmetric(horizontal: UiSpace.card),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Builder(
             builder: (context) {
               final colorScheme = ColorScheme.of(context);
@@ -369,10 +361,10 @@ class VideoPopupMenu extends StatelessWidget {
                   ? colorScheme.error
                   : colorScheme.onSurfaceVariant;
               return Row(
-                spacing: UiSpace.iconText,
+                spacing: 14,
                 children: [
                   IconTheme.merge(
-                    data: IconThemeData(size: 24, color: color),
+                    data: IconThemeData(size: 22, color: color),
                     child: e.icon is Icon
                         ? Icon(UiIcons.of((e.icon as Icon).icon!))
                         : e.icon,
@@ -397,7 +389,7 @@ class VideoPopupMenu extends StatelessWidget {
         PopupMenuItem(
           height: 36,
           onTap: head.onTap,
-          padding: const EdgeInsets.symmetric(horizontal: UiSpace.card),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Builder(
             builder: (context) => Text(
               head.title,

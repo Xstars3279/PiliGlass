@@ -96,8 +96,8 @@ part 'widgets.dart';
 
 /// How far the subtitle steps up while the controls are on screen: clear of
 /// the progress row and the one row of buttons under it (7.2).
-const double _subtitleLiftFullScreen = 96;
-const double _subtitleLiftPortrait = 82;
+const double _subtitleLiftFullScreen = 58;
+const double _subtitleLiftPortrait = 48;
 
 class PLVideoPlayer extends StatefulWidget {
   const PLVideoPlayer({
@@ -752,12 +752,9 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       BottomControlType.subtitle => Obx(
         () {
           final aiService = AiSubtitleService.to;
-          final isCloud = Pref.aiSubtitleMode == 'cloud';
           final canUseLocalAi =
               Pref.aiSubtitleEnabled &&
-              (isCloud
-                  ? Pref.aiSubtitleCloudKey.trim().isNotEmpty
-                  : aiService.modelReady.value);
+              Pref.aiSubtitleCloudKey.trim().isNotEmpty;
           final transcribing = aiService.isTranscribing.value;
           final progressPct =
               (aiService.transcribeProgress.value * 100).toStringAsFixed(0);
@@ -769,7 +766,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                 (canUseLocalAi && !videoDetailController.hasLocalAiSubtitle);
             final localAiLabel = transcribing
                 ? 'AI 识别中 $progressPct%（取消）'
-                : (isCloud ? 'AI 识别字幕（云端）' : 'AI 识别字幕（本地）');
+                : 'AI 识别字幕（云端）';
             final icon = SizedBox(
               width: widgetWidth,
               height: controlHeight,
@@ -1673,35 +1670,32 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
 
         if (!isLive)
           Positioned.fill(
-            child: IgnorePointer(
-              ignoring: !plPlayerController.enableDragSubtitle,
-              child: Obx(() {
-                // with the controls on screen the subtitle steps up above
-                // them, and drops back when they fade; in a short window it
-                // steps up less, so the picture keeps most of its height (7.2)
-                final lift =
-                    Revamp.enabled && plPlayerController.showControls.value
-                    ? math.min(
-                        isFullScreen
-                            ? _subtitleLiftFullScreen
-                            : _subtitleLiftPortrait,
-                        maxHeight * 0.45,
-                      )
-                    : 0.0;
-                return AnimatedPadding(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
-                  padding: EdgeInsets.only(bottom: lift),
-                  child: _RoundedSubtitleView(
-                    controller: videoController,
-                    configuration: plPlayerController.subtitleConfig.value,
-                    bgOpacity: plPlayerController.subtitleBgOpacity,
-                    enableDragSubtitle: plPlayerController.enableDragSubtitle,
-                    onUpdatePadding: plPlayerController.onUpdatePadding,
-                  ),
-                );
-              }),
-            ),
+            child: Obx(() {
+              // with the controls on screen the subtitle steps up above
+              // them, and drops back when they fade; in a short window it
+              // steps up less, so the picture keeps most of its height (7.2)
+              final lift =
+                  Revamp.enabled && plPlayerController.showControls.value
+                  ? math.min(
+                      isFullScreen
+                          ? _subtitleLiftFullScreen
+                          : _subtitleLiftPortrait,
+                      maxHeight * 0.45,
+                    )
+                  : 0.0;
+              return AnimatedPadding(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.only(bottom: lift),
+                child: _RoundedSubtitleView(
+                  controller: videoController,
+                  configuration: plPlayerController.subtitleConfig.value,
+                  bgOpacity: plPlayerController.subtitleBgOpacity,
+                  enableDragSubtitle: plPlayerController.enableDragSubtitle,
+                  onUpdatePadding: plPlayerController.onUpdatePadding,
+                ),
+              );
+            }),
           ),
 
         if (!isLive)

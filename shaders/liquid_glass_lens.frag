@@ -52,12 +52,19 @@ float sdRoundedRect(vec2 coord, vec2 halfSize, float radius) {
 
 // direction in which the distance grows, i.e. the outward edge normal
 vec2 gradSdRoundedRect(vec2 coord, vec2 halfSize, float radius) {
+  vec2 s = mix(vec2(-1.0), vec2(1.0), step(0.0, coord));
   vec2 cornerCoord = abs(coord) - (halfSize - vec2(radius));
   if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {
-    return sign(coord) * normalize(max(cornerCoord, 0.0));
+    vec2 clamped = max(cornerCoord, 0.0);
+    float len = length(clamped);
+    if (len > 1e-5) {
+      return s * (clamped / len);
+    }
+    float gradX = step(cornerCoord.y, cornerCoord.x);
+    return s * vec2(gradX, 1.0 - gradX);
   }
   float gradX = step(cornerCoord.y, cornerCoord.x);
-  return sign(coord) * vec2(gradX, 1.0 - gradX);
+  return s * vec2(gradX, 1.0 - gradX);
 }
 
 // profile of a circular bevel: 0 in the flat middle, 1 at the very edge
@@ -96,10 +103,12 @@ void main() {
   // negative: sample from further inside, so the edge magnifies like a lens
   float d = circleMap(1.0 - -sd / uRefractionHeight) * -uRefractionAmount;
   float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
-  vec2 grad = normalize(
-    gradSdRoundedRect(centeredCoord, halfSize, gradRadius) +
-    uDepthEffect * normalize(centeredCoord)
-  );
+  float centerLen = length(centeredCoord);
+  vec2 depthDir = centerLen > 1e-5 ? (centeredCoord / centerLen) : vec2(0.0);
+  vec2 rawGrad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius) +
+    uDepthEffect * depthDir;
+  float rawLen = length(rawGrad);
+  vec2 grad = rawLen > 1e-5 ? (rawGrad / rawLen) : vec2(0.0);
   vec2 refractedCoord = coord + d * grad;
 
   if (uChromaticAberration <= 0.0) {

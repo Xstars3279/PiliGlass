@@ -1,20 +1,12 @@
-import 'package:PiliPlus/pages/setting/models/glass_settings.dart';
+import 'package:PiliPlus/models/common/setting_type.dart';
+import 'package:PiliPlus/pages/setting/common_setting.dart';
+import 'package:PiliPlus/pages/setting/models/model.dart';
+import 'package:PiliPlus/pages/setting/pages/glass_features.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_insets_safe_area.dart';
 import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
 import 'package:PiliPlus/pages/search/controller.dart' show DebounceStreamState;
-import 'package:PiliPlus/pages/setting/models/dm_settings.dart';
-import 'package:PiliPlus/pages/setting/models/download_settings.dart';
-import 'package:PiliPlus/pages/setting/models/dyn_settings.dart';
-import 'package:PiliPlus/pages/setting/models/extra_settings.dart';
-import 'package:PiliPlus/pages/setting/models/model.dart';
-import 'package:PiliPlus/pages/setting/models/play_settings.dart';
-import 'package:PiliPlus/pages/setting/models/privacy_settings.dart';
-import 'package:PiliPlus/pages/setting/models/recommend_settings.dart';
-import 'package:PiliPlus/pages/setting/models/reply_settings.dart';
-import 'package:PiliPlus/pages/setting/models/style_settings.dart';
-import 'package:PiliPlus/pages/setting/models/video_settings.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/waterfall.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -28,22 +20,33 @@ class SettingsSearchPage extends StatefulWidget {
   State<SettingsSearchPage> createState() => _SettingsSearchPageState();
 }
 
+class _SettingsSearchEntry {
+  const _SettingsSearchEntry(this.type, this.model);
+
+  final SettingType type;
+  final SettingsModel model;
+}
+
 class _SettingsSearchPageState
     extends DebounceStreamState<SettingsSearchPage, String> {
   final _textEditingController = TextEditingController();
-  final RxList<SettingsModel> _list = <SettingsModel>[].obs;
-  late final _settings = [
-    ...glassSettings,
-    ...extraSettings,
-    ...dmSettings,
-    ...downloadSettings,
-    ...replySettings,
-    ...dynSettings,
-    ...privacySettings,
-    ...recommendSettings,
-    ...videoSettings,
-    ...playSettings,
-    ...styleSettings,
+  final RxList<_SettingsSearchEntry> _list = <_SettingsSearchEntry>[].obs;
+  static const _searchableTypes = <SettingType>[
+    .glassSetting,
+    .extraSetting,
+    .dmSetting,
+    .downloadSetting,
+    .replySetting,
+    .dynSetting,
+    .privacySetting,
+    .recommendSetting,
+    .videoSetting,
+    .playSetting,
+    .styleSetting,
+  ];
+  late final _settings = <_SettingsSearchEntry>[
+    for (final type in _searchableTypes)
+      for (final model in type.settings) _SettingsSearchEntry(type, model),
   ];
 
   @override
@@ -55,8 +58,9 @@ class _SettingsSearchPageState
       _list.value = _settings
           .where(
             (item) =>
-                item.effectiveTitle.toLowerCase().contains(value) ||
-                item.effectiveSubtitle?.toLowerCase().contains(value) == true,
+                item.model.effectiveTitle.toLowerCase().contains(value) ||
+                item.model.effectiveSubtitle?.toLowerCase().contains(value) ==
+                    true,
           )
           .toList();
     }
@@ -109,7 +113,45 @@ class _SettingsSearchPageState
                     : SliverMasonryGrid(
                         gridDelegate: gridDelegate,
                         delegate: SliverChildBuilderDelegate(
-                          (context, index) => _list[index].widget,
+                          (context, index) {
+                            final entry = _list[index];
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                GestureDetector(
+                                  onTap: () => Get.to(
+                                    () => entry.type == SettingType.glassSetting
+                                        ? const GlassFeaturesPage()
+                                        : CommonSetting(
+                                            settingType: entry.type,
+                                          ),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      8,
+                                      16,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      '${entry.type.title}->${entry.model.effectiveTitle}',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                                entry.model.widget,
+                              ],
+                            );
+                          },
                           childCount: _list.length,
                         ),
                       ),

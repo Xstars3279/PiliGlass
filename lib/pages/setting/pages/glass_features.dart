@@ -58,7 +58,7 @@ class GlassFeaturesPage extends StatelessWidget {
           RevampLargeAppBar(
             title: title,
             implyLeading: showAppBar,
-            actions: showAppBar ? SettingRestartButton.actions : null,
+            actions: SettingRestartButton.actions,
           ),
           for (final (name, models) in glassSettingGroups)
             SliverPadding(

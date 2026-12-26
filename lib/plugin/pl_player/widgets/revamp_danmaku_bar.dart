@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/revamp_player_metrics.dart';
@@ -39,7 +37,7 @@ class RevampDanmakuBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const white = Colors.white;
-    final maxBarWidth = math.min(360.0, MediaQuery.sizeOf(context).width * 0.42);
+    final maxBarWidth = MediaQuery.sizeOf(context).width * 0.48;
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxBarWidth),
@@ -59,6 +57,16 @@ class RevampDanmakuBar extends StatelessWidget {
                 ),
               );
             }),
+            IconButton(
+              tooltip: '弹幕设置',
+              style: RevampPlayerMetrics.compactButtonStyle,
+              onPressed: onSettings,
+              icon: const Icon(
+                CustomIcons.dm_settings,
+                size: RevampPlayerMetrics.compactIconSize,
+                color: white,
+              ),
+            ),
             Expanded(
               child: SizedBox(
                 // A compact 32dp capsule; other pages keep their taller fields.
@@ -97,16 +105,6 @@ class RevampDanmakuBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-            ),
-            IconButton(
-              tooltip: '弹幕设置',
-              style: RevampPlayerMetrics.compactButtonStyle,
-              onPressed: onSettings,
-              icon: const Icon(
-                CustomIcons.dm_settings,
-                size: RevampPlayerMetrics.compactIconSize,
-                color: white,
               ),
             ),
           ],

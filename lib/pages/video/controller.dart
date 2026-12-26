@@ -1086,6 +1086,7 @@ class VideoDetailController extends GetxController
   final RxList<Subtitle> subtitles = RxList<Subtitle>();
   final Map<int, SubtitleData> vttSubtitles = {};
   late final vttSubtitlesIndex = (-1).obs;
+  String? _sessionSubLan;
   Future<SubtitleData?> loadFileSubtitle({
     required String path,
     required String fileName,
@@ -1121,6 +1122,7 @@ class VideoDetailController extends GetxController
     if (index <= 0) {
       await plPlayerController.videoPlayerController?.setSubtitleTrack(.no());
       vttSubtitlesIndex.value = index;
+      if (index == 0) _sessionSubLan = '__off__';
       return;
     }
 
@@ -1159,6 +1161,7 @@ class VideoDetailController extends GetxController
       SubtitleTrack(subUri, sub.lanDoc, sub.lan, uri: true),
     );
     vttSubtitlesIndex.value = index;
+    _sessionSubLan = sub.lan;
   }
 
   // interactive video
@@ -1275,7 +1278,7 @@ class VideoDetailController extends GetxController
       Subtitle(
         id: -999,
         lan: 'local_ai',
-        lanDoc: Pref.aiSubtitleMode == 'cloud' ? 'AI 字幕（云端）' : 'AI 字幕（本地）',
+        lanDoc: 'AI 字幕（云端）',
         isAi: true,
       ),
     );
@@ -1294,14 +1297,8 @@ class VideoDetailController extends GetxController
       SmartDialog.showToast('已取消 AI 字幕识别');
       return;
     }
-    final isCloud = Pref.aiSubtitleMode == 'cloud';
-    if (isCloud) {
-      if (Pref.aiSubtitleCloudKey.trim().isEmpty) {
-        SmartDialog.showToast('请先在设置 -> AI 字幕中填写云端 API Key');
-        return;
-      }
-    } else if (!service.modelReady.value) {
-      SmartDialog.showToast('请先在设置 -> AI 字幕中下载本地模型');
+    if (Pref.aiSubtitleCloudKey.trim().isEmpty) {
+      SmartDialog.showToast('请先在设置 -> AI 字幕中填写云端 API Key');
       return;
     }
 
@@ -1318,41 +1315,37 @@ class VideoDetailController extends GetxController
           ? ugcIntroCtr.videoDetail.value.title
           : pgcIntroCtr.videoDetail.value.title;
     } catch (_) {}
-    SmartDialog.showToast(isCloud ? '正在请求云端识别 AI 字幕…' : '正在后台识别 AI 字幕…');
+    SmartDialog.showToast('正在请求云端识别 AI 字幕…');
     try {
       final List<AiSubtitleSegment> segments;
       final curAudio = audioUrl;
       final curVideo = videoUrl;
       if (curAudio != null && curAudio.isNotEmpty) {
         if (File(curAudio).existsSync()) {
-          segments = await service.transcribeAudioFile(
+          segments = await service.transcribeWithCloudApi(
             inputPath: curAudio,
             cacheKey: cacheKey,
             title: title,
-            useCloud: isCloud,
           );
         } else {
           segments = await service.transcribeFromUrl(
             audioUrl: curAudio,
             cacheKey: cacheKey,
             title: title,
-            useCloud: isCloud,
           );
         }
       } else if (curVideo != null && curVideo.isNotEmpty) {
         if (File(curVideo).existsSync()) {
-          segments = await service.transcribeAudioFile(
+          segments = await service.transcribeWithCloudApi(
             inputPath: curVideo,
             cacheKey: cacheKey,
             title: title,
-            useCloud: isCloud,
           );
         } else {
           segments = await service.transcribeFromUrl(
             audioUrl: curVideo,
             cacheKey: cacheKey,
             title: title,
-            useCloud: isCloud,
           );
         }
       } else {
@@ -1374,7 +1367,7 @@ class VideoDetailController extends GetxController
           Subtitle(
             id: -999,
             lan: 'local_ai',
-            lanDoc: isCloud ? 'AI 字幕（云端）' : 'AI 字幕（本地）',
+            lanDoc: 'AI 字幕（云端）',
             isAi: true,
           ),
         );
@@ -1391,17 +1384,39 @@ class VideoDetailController extends GetxController
 
   Future<void> _setSubtitle(List<Subtitle> sub) async {
     subtitles.value = sub;
-    final idx = switch (Pref.subtitlePreferenceV2) {
-      .off => 0,
-      .on => 1,
-      .withoutAi => sub.first.lan.startsWith('ai') ? 0 : 1,
-      .auto =>
-        !sub.first.lan.startsWith('ai') ||
-                (PlatformUtils.isMobile &&
-                    (await FlutterVolumeController.getVolume() ?? 0.0) <= 0.0)
-            ? 1
-            : 0,
-    };
+    int idx;
+    if (_sessionSubLan == '__off__') {
+      idx = 0;
+    } else if (_sessionSubLan != null) {
+      final matched = sub.indexWhere((s) => s.lan == _sessionSubLan);
+      if (matched >= 0) {
+        idx = matched + 1;
+      } else {
+        idx = switch (Pref.subtitlePreferenceV2) {
+          .off => 0,
+          .on => 1,
+          .withoutAi => sub.first.lan.startsWith('ai') ? 0 : 1,
+          .auto =>
+            !sub.first.lan.startsWith('ai') ||
+                    (PlatformUtils.isMobile &&
+                        (await FlutterVolumeController.getVolume() ?? 0.0) <= 0.0)
+                ? 1
+                : 0,
+        };
+      }
+    } else {
+      idx = switch (Pref.subtitlePreferenceV2) {
+        .off => 0,
+        .on => 1,
+        .withoutAi => sub.first.lan.startsWith('ai') ? 0 : 1,
+        .auto =>
+          !sub.first.lan.startsWith('ai') ||
+                  (PlatformUtils.isMobile &&
+                      (await FlutterVolumeController.getVolume() ?? 0.0) <= 0.0)
+              ? 1
+              : 0,
+      };
+    }
     await setSubtitle(idx);
   }
 
@@ -1475,6 +1490,12 @@ class VideoDetailController extends GetxController
     savedDanmaku = null;
 
     // subtitle
+    final curSubIdx = vttSubtitlesIndex.value;
+    if (curSubIdx == 0) {
+      _sessionSubLan = '__off__';
+    } else if (curSubIdx > 0 && curSubIdx <= subtitles.length) {
+      _sessionSubLan = subtitles[curSubIdx - 1].lan;
+    }
     subtitles.clear();
     vttSubtitlesIndex.value = -1;
     vttSubtitles.clear();

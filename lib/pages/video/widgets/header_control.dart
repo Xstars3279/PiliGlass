@@ -1764,9 +1764,10 @@ class HeaderControlState extends State<HeaderControl>
                 !isPortrait))) {
       title = Padding(
         key: titleKey,
-        padding: isPortrait
-            ? EdgeInsets.zero
-            : const EdgeInsets.only(right: 10),
+        padding: EdgeInsets.only(
+          left: RevampPlayerMetrics.compactGap,
+          right: isPortrait ? 0 : 10,
+        ),
         child: Obx(
           () {
             final videoDetail = introController.videoDetail.value;
@@ -1821,6 +1822,7 @@ class HeaderControlState extends State<HeaderControl>
           PlayerBar(
             left: Row(
               mainAxisSize: .min,
+              spacing: RevampPlayerMetrics.compactGap,
               children: [
                 GlassBackButton(
                   overlay: true,
@@ -1833,10 +1835,8 @@ class HeaderControlState extends State<HeaderControl>
                   onTap: () =>
                       plPlayerController.onPopInvokedWithResult(false, null),
                 ),
-                // in the redesign's full screen 回到主页 is in the ⋯ menu
                 if (!plPlayerController.isDesktopPip &&
-                    (!isFullScreen || !isPortrait) &&
-                    !(Revamp.enabled && isFullScreen))
+                    (!isFullScreen || !isPortrait))
                   SizedBox(
                     width: btnWidth,
                     height: btnHeight,

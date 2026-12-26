@@ -53,7 +53,7 @@ class _CommonSettingState extends State<CommonSetting> {
   @override
   Widget build(BuildContext context) {
     final showAppBar = widget.showAppBar;
-    final actions = showAppBar && widget.settingType == SettingType.styleSetting
+    final actions = widget.settingType == SettingType.styleSetting
         ? SettingRestartButton.actions
         : null;
     if (Revamp.enabled) {

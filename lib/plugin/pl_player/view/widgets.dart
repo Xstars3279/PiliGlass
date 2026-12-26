@@ -89,7 +89,7 @@ class _RoundedSubtitleView extends StatefulWidget {
 
 class _RoundedSubtitleViewState extends State<_RoundedSubtitleView> {
   late var _subtitle = widget.controller.player.state.subtitle;
-  late EdgeInsets _padding = widget.configuration.padding;
+  double _dragOffsetY = 0;
   StreamSubscription? _subscription;
 
   @override
@@ -107,7 +107,9 @@ class _RoundedSubtitleViewState extends State<_RoundedSubtitleView> {
   @override
   void didUpdateWidget(_RoundedSubtitleView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _padding = widget.configuration.padding;
+    if (oldWidget.controller != widget.controller) {
+      _dragOffsetY = 0;
+    }
   }
 
   @override
@@ -158,24 +160,25 @@ class _RoundedSubtitleViewState extends State<_RoundedSubtitleView> {
       content = buildText(cleanStyle);
     }
 
+    final basePadding = widget.configuration.padding;
+    final effectiveBottom = clampDouble(basePadding.bottom + _dragOffsetY, 0, 260);
     return AnimatedContainer(
-      margin: _padding,
-      duration: const Duration(milliseconds: 100),
+      margin: basePadding.copyWith(bottom: effectiveBottom),
+      duration: const Duration(milliseconds: 60),
       alignment: Alignment.bottomCenter,
-      child: widget.enableDragSubtitle
-          ? GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onVerticalDragUpdate: (details) {
-                setState(() {
-                  _padding = _padding.copyWith(
-                    bottom: clampDouble(_padding.bottom - details.delta.dy, 0, 200),
-                  );
-                });
-              },
-              onVerticalDragEnd: (_) => widget.onUpdatePadding?.call(_padding),
-              child: content,
-            )
-          : content,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragUpdate: (details) {
+          setState(() {
+            _dragOffsetY = clampDouble(
+              _dragOffsetY - details.delta.dy,
+              -basePadding.bottom,
+              260 - basePadding.bottom,
+            );
+          });
+        },
+        child: content,
+      ),
     );
   }
 }

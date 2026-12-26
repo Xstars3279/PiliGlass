@@ -11,6 +11,7 @@ import 'package:PiliPlus/common/widgets/liquid_glass/glass_painters.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_tab_bar.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/lens_motion.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_glass.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_glass_navigation_bar.dart'
     show LiquidGlassDockAction, LiquidGlassNavigationDestination;
 import 'package:flutter/gestures.dart' show VelocityTracker, kTouchSlop;
@@ -724,7 +725,7 @@ class _GlassBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: _kWidth,
-    child: _GlassSurface(child: child),
+    child: LiquidPress(child: _GlassSurface(child: child)),
   );
 }
 

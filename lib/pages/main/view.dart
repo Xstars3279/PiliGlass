@@ -191,7 +191,9 @@ class _MainAppState extends PopScopeState<MainApp>
         colorScheme: _colorScheme,
         mainController: _mainController,
       ),
-      messages: msgBadge(_mainController),
+      messages: _mainController.accountService.isLogin.value
+          ? msgBadge(_mainController)
+          : null,
       onSearch: () => Get.toNamed(
         '/search',
         parameters: hint?.isNotEmpty == true ? {'hintText': hint!} : null,
@@ -432,16 +434,27 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   Widget build(BuildContext context) {
+    final hasGlassRail =
+        !_mainController.useBottomNav &&
+        _mainController.dockSearch &&
+        GlassFeatures.rail;
     final fullBleedTop = _mainController.dockSearch;
     final topPad = _padding.top > 0
         ? _padding.top
         : Revamp.topPaddingOf(context);
     List<Widget> pages() => _mainController.navigationBars.map((i) {
-      if (fullBleedTop &&
-          i != NavigationBarType.home &&
-          i != NavigationBarType.dynamics) {
+      final leftPad = hasGlassRail && i != NavigationBarType.home
+          ? LiquidGlassNavigationRail.extent
+          : 0.0;
+      final top =
+          fullBleedTop &&
+              i != NavigationBarType.home &&
+              i != NavigationBarType.dynamics
+          ? topPad
+          : 0.0;
+      if (leftPad > 0 || top > 0) {
         return Padding(
-          padding: EdgeInsets.only(top: topPad),
+          padding: EdgeInsets.only(top: top, left: leftPad),
           child: i.page,
         );
       }
@@ -479,15 +492,13 @@ class _MainAppState extends PopScopeState<MainApp>
     Widget? bottomNav;
     Widget? rail;
     final EdgeInsets padding;
-    if (!_mainController.useBottomNav &&
-        _mainController.dockSearch &&
-        GlassFeatures.rail) {
-      // the rail floats over the page, so it can open over it; the page
-      // keeps clear of it while it is closed
+    if (hasGlassRail) {
+      // the rail floats over the page, so it can open over it; non-home tabs
+      // keep clear of it while it is closed, and Home lets content pass under
       rail = _glassRail();
       padding = .only(
         top: fullBleedTop ? 0 : _padding.top,
-        left: _padding.left + LiquidGlassNavigationRail.extent,
+        left: _padding.left,
         right: _padding.right,
       );
     } else if (_mainController.useBottomNav) {

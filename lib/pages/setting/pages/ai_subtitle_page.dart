@@ -90,37 +90,6 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
     }
   }
 
-  Future<void> _selectMode() async {
-    final current = AiSubtitleMode.fromCode(Pref.aiSubtitleMode);
-    final selected = await showDialog<AiSubtitleMode>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('识别引擎'),
-        children: [
-          for (final item in AiSubtitleMode.values)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, item),
-              child: Row(
-                children: [
-                  Expanded(child: Text(item.label)),
-                  if (item == current)
-                    Icon(
-                      Icons.check_rounded,
-                      size: 18,
-                      color: ColorScheme.of(context).primary,
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-    if (selected != null && selected != current) {
-      await GStorage.setting.put(SettingBoxKey.aiSubtitleMode, selected.code);
-      if (mounted) setState(() {});
-    }
-  }
-
   Future<void> _editCloudText({
     required String title,
     required String storageKey,
@@ -225,32 +194,8 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
     }
   }
 
-  Future<void> _confirmDeleteModels() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('删除本地模型？'),
-        content: const Text('将移除已下载的 SenseVoice 与 Silero VAD 模型文件，可随时重新下载。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) {
-      await _service.deleteModels();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.of(context);
     return SimpleScaffold(
       appBar: widget.showAppBar && !Revamp.enabled
           ? AppBar(title: const Text('AI 字幕'))
@@ -262,136 +207,6 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
             bottom: MediaQuery.viewPaddingOf(context).bottom + 24,
           ),
           children: [
-            _buildSectionTitle(context, '本地模型（SenseVoice + Silero VAD）'),
-            RevampGroup(
-              margin: const EdgeInsets.symmetric(horizontal: UiSpace.page),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Obx(() {
-                    final ready = _service.modelReady.value;
-                    final downloading = _service.isDownloading.value;
-                    final sizeStr = AiSubtitleService.formatBytes(
-                      _service.modelSizeBytes.value,
-                    );
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                ready
-                                    ? Icons.check_circle_outline_rounded
-                                    : Icons.cloud_download_outlined,
-                                color: ready
-                                    ? colorScheme.primary
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      downloading
-                                          ? _service.downloadStage.value
-                                          : ready
-                                          ? '模型已就绪（$sizeStr）'
-                                          : '未下载离线模型',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      downloading
-                                          ? [
-                                              if (_service
-                                                  .downloadDetail
-                                                  .value
-                                                  .isNotEmpty)
-                                                _service.downloadDetail.value,
-                                              if (_service
-                                                  .downloadSpeed
-                                                  .value
-                                                  .isNotEmpty)
-                                                _service.downloadSpeed.value,
-                                              if (_service.viaDoh.value)
-                                                '安全 DNS · 32 线程',
-                                            ].join(' · ')
-                                          : 'SenseVoice Small (int8) + Silero VAD · 仅首次从 GitHub 拉取约 162 MB',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (downloading) ...[
-                            const SizedBox(height: 12),
-                            LinearProgressIndicator(
-                              value: _service.downloadProgress.value < 0
-                                  ? null
-                                  : _service.downloadProgress.value,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            const SizedBox(height: 10),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: _service.cancelDownload,
-                                child: const Text('取消下载'),
-                              ),
-                            ),
-                          ] else ...[
-                            const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (ready)
-                                  TextButton(
-                                    onPressed: _confirmDeleteModels,
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: colorScheme.error,
-                                    ),
-                                    child: const Text('删除模型'),
-                                  ),
-                                const SizedBox(width: 8),
-                                FilledButton.tonal(
-                                  onPressed: _service.downloadModels,
-                                  child: Text(
-                                    ready ? '重新下载模型' : '从 GitHub 下载模型',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    );
-                  }),
-                  Obx(
-                    () => ListTile(
-                      leading: const Icon(Icons.memory_rounded),
-                      title: const Text('手动释放模型内存'),
-                      subtitle: Text(
-                        _service.engineLoaded.value
-                            ? '模型当前驻留内存，点击立即卸载释放'
-                            : '当前未加载到内存',
-                      ),
-                      onTap: () => _service.releaseEngineMemory(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             _buildSectionTitle(context, '识别设置'),
             RevampGroup(
               margin: const EdgeInsets.symmetric(horizontal: UiSpace.page),
@@ -401,7 +216,7 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
                   SwitchListTile(
                     secondary: const Icon(Icons.subtitles_outlined),
                     title: const Text('启用 AI 字幕'),
-                    subtitle: const Text('无官方字幕时允许使用本地或云端模型生成字幕'),
+                    subtitle: const Text('无官方字幕时允许调用云端 API 生成字幕'),
                     value: Pref.aiSubtitleEnabled,
                     onChanged: (v) async {
                       await GStorage.setting.put(
@@ -412,33 +227,12 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.cloud_sync_outlined),
-                    title: const Text('识别引擎'),
-                    subtitle: Text(
-                      AiSubtitleMode.fromCode(Pref.aiSubtitleMode).label,
-                    ),
-                    onTap: _selectMode,
-                  ),
-                  ListTile(
                     leading: const Icon(Icons.translate_rounded),
                     title: const Text('识别语言'),
                     subtitle: Text(
                       AiSubtitleLang.fromCode(Pref.aiSubtitleLang).label,
                     ),
                     onTap: _selectLang,
-                  ),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.format_quote_outlined),
-                    title: const Text('智能标点与数字规范化'),
-                    subtitle: const Text('启用 SenseVoice ITN 输出标点与常用数字格式'),
-                    value: Pref.aiSubtitleUseItn,
-                    onChanged: (v) async {
-                      await GStorage.setting.put(
-                        SettingBoxKey.aiSubtitleUseItn,
-                        v,
-                      );
-                      if (mounted) setState(() {});
-                    },
                   ),
                   ListTile(
                     leading: const Icon(Icons.short_text_rounded),

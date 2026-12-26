@@ -4,6 +4,8 @@ import 'package:PiliPlus/common/ui_icons.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/centered_glass_tabs.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_tab_bar.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/liquid_glass_navigation_rail.dart'
+    show LiquidGlassNavigationRail;
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_capsule.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
@@ -115,6 +117,10 @@ class _HomePageState extends CommonPageState<HomePage>
   Widget _floatingTabs(Widget tabBar) {
     final topPadding = Revamp.topPaddingOf(context);
     final barExtent = topPadding + _floatingTabsHeight;
+    final railInset =
+        !_mainController.useBottomNav && GlassFeatures.rail
+        ? LiquidGlassNavigationRail.extent
+        : 0.0;
     return Scaffold(
       primary: false,
       resizeToAvoidBottomInset: false,
@@ -123,7 +129,7 @@ class _HomePageState extends CommonPageState<HomePage>
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(barExtent),
         child: Padding(
-          padding: EdgeInsets.only(top: topPadding),
+          padding: EdgeInsets.only(top: topPadding, left: railInset),
           child: tabBar,
         ),
       ),
@@ -138,7 +144,16 @@ class _HomePageState extends CommonPageState<HomePage>
               child: onBuild(
                 tabBarView(
                   controller: _homeController.tabController,
-                  children: _homeController.tabs.map((e) => e.page).toList(),
+                  children: _homeController.tabs
+                      .map(
+                        (e) => railInset > 0
+                            ? Padding(
+                                padding: EdgeInsets.only(left: railInset),
+                                child: e.page,
+                              )
+                            : e.page,
+                      )
+                      .toList(),
                 ),
               ),
             ),

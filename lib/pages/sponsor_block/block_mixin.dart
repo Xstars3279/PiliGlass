@@ -81,8 +81,8 @@ mixin BlockMixin on GetxController {
     if (isClosed) return;
     if (_segmentList.isNotEmpty) {
       _blockListener?.cancel();
-      await player?.stream.buffer.first;
-      if (isClosed) return;
+      final buf = await player?.stream.buffer.take(1).toList();
+      if (isClosed || buf == null || buf.isEmpty) return;
       _blockListener = player?.stream.position.listen(_onPosChanged);
     }
   }
