@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/widgets/avatars.dart';
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/dialog/report.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/http/dynamics.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models/common/image_preview_type.dart';
@@ -106,11 +107,11 @@ class _VotePanelState extends State<_VotePanel> {
               if (list != null && list.isNotEmpty) {
                 return GestureDetector(
                   behavior: .opaque,
-                  onTap: () => showDialog(
+                  onTap: () => showGlassDialog(
                     context: context,
                     builder: (context) {
                       final colorScheme = ColorScheme.of(context);
-                      return SimpleDialog(
+                      return GlassSimpleDialog(
                         clipBehavior: .hardEdge,
                         contentPadding: const .only(bottom: 12),
                         titlePadding: const .fromLTRB(20, 20, 20, 10),
@@ -541,9 +542,9 @@ Future<void> showVoteDialog(
   final voteInfo = await DynamicsHttp.voteInfo(voteId);
   if (context.mounted) {
     if (voteInfo case Success(:final response)) {
-      showDialog(
+      showGlassDialog(
         context: context,
-        builder: (context) => Dialog(
+        builder: (context) => GlassBareDialog(
           constraints: const BoxConstraints(),
           child: Padding(
             padding: const .all(24),

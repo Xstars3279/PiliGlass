@@ -4,6 +4,7 @@ import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_action_bar.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/models/common/setting_type.dart';
@@ -249,10 +250,10 @@ class _Mp4DownloadPageState extends State<Mp4DownloadPage> {
                     (t.outputPath?.isNotEmpty ?? false)),
           );
     var deleteLocalFile = false;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showGlassDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) => GlassAlertDialog(
           title: const Text('确定要删除吗？'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

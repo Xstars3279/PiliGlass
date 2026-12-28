@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/revamp_fab.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
@@ -184,9 +185,9 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
       DmBlockType.uid => '输入用户UID',
     };
     final isUid = type == DmBlockType.uid;
-    showDialog(
+    showGlassDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlertDialog(
         title: Text('${itemId != null ? "编辑" : "添加新的"}${type.label}规则'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

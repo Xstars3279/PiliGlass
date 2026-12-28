@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/pages/setting/models/glass_settings.dart';
 import 'package:PiliPlus/pages/setting/widgets/restart_button.dart';
@@ -60,9 +61,13 @@ class GlassFeaturesPage extends StatelessWidget {
             implyLeading: showAppBar,
             actions: SettingRestartButton.actions,
           ),
-          for (final (name, models) in glassSettingGroups)
+          for (final (index, (name, models)) in glassSettingGroups.indexed)
             SliverPadding(
-              padding: side,
+              padding: EdgeInsets.only(
+                left: side.left,
+                right: side.right,
+                top: index == 0 ? UiSpace.s4 : 0,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -71,8 +76,13 @@ class GlassFeaturesPage extends StatelessWidget {
                     RevampGroup(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Column(
-                          children: revampDivided(models.map((e) => e.widget)),
+                        child: RevampSeparatedColumn(
+                          indentOf: (i) =>
+                              models[i].leading != null ||
+                                  (i > 0 && models[i - 1].leading != null)
+                              ? RevampRowDivider.rowTextStart
+                              : UiSpace.card,
+                          children: [for (final e in models) e.widget],
                         ),
                       ),
                     ),

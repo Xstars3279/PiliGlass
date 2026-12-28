@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/dial_prefix.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
@@ -283,9 +284,9 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () {
                 //https://passport.bilibili.com/h5-app/passport/login/findPassword
                 //https://passport.bilibili.com/passport/findPassword
-                showDialog(
+                showGlassDialog(
                   context: context,
-                  builder: (context) => SimpleDialog(
+                  builder: (context) => GlassSimpleDialog(
                     clipBehavior: Clip.hardEdge,
                     title: const Text('忘记密码？'),
                     contentPadding: const .only(top: 2, bottom: 16),

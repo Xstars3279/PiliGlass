@@ -1,5 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
-import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +31,48 @@ class _MultiSelectDialogState<T> extends State<MultiSelectDialog<T>> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dialog = AlertDialog(
+    if (Revamp.enabled) {
+      final colorScheme = theme.colorScheme;
+      return GlassDialogShell(
+        title: Text(widget.title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            for (final entry in widget.values.entries)
+              Builder(
+                builder: (context) {
+                  final isChecked = _tempValues.contains(entry.key);
+                  return GlassDialogOptionTile(
+                    title: Text(entry.value),
+                    selected: isChecked,
+                    trailing: Icon(
+                      isChecked
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 20,
+                      color: isChecked
+                          ? colorScheme.primary
+                          : colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                    ),
+                    onTap: () {
+                      isChecked
+                          ? _tempValues.remove(entry.key)
+                          : _tempValues.add(entry.key);
+                      setState(() {});
+                    },
+                  );
+                },
+              ),
+          ],
+        ),
+        actions: GlassDialogActions(
+          onCancel: Get.back,
+          onConfirm: () => Get.back(result: _tempValues),
+        ),
+      );
+    }
+    return AlertDialog(
       clipBehavior: Clip.hardEdge,
       title: Text(widget.title),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
@@ -87,8 +128,5 @@ class _MultiSelectDialogState<T> extends State<MultiSelectDialog<T>> {
         ),
       ],
     );
-    return Revamp.enabled
-        ? LiquidPress(maxGrowth: 10, pullPastEdges: true, child: dialog)
-        : dialog;
   }
 }

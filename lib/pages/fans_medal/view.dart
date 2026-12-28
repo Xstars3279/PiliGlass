@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
@@ -272,7 +273,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
 
   void _onDel(FansMedalItem item, MedalWidget medalWidget) {
     bool checked = false;
-    showDialog(
+    showGlassDialog(
       context: context,
       builder: (context) {
         final colorScheme = ColorScheme.of(context);
@@ -281,7 +282,7 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
           color: colorScheme.onSurfaceVariant,
         );
         final color = checked ? colorScheme.primary : colorScheme.outline;
-        return AlertDialog(
+        return GlassAlertDialog(
           title: const Text('删除粉丝勋章须知'),
           content: Column(
             spacing: 10,

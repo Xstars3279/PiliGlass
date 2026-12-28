@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/revamp_fab.dart';
 import 'package:PiliPlus/common/skeleton/video_reply.dart';
 import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
@@ -312,7 +313,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
 
   Widget ratioWidget() => IconButton(
     tooltip: '页面比例调节',
-    onPressed: () => showDialog(
+    onPressed: () => showGlassDialog(
       context: context,
       builder: (context) => DynRatioLayout(
         child: Builder(

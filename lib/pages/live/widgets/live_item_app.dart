@@ -3,6 +3,7 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/image/image_save.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/http/live.dart';
 import 'package:PiliPlus/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:PiliPlus/models_new/live/live_feed_index/feedback.dart';
@@ -202,10 +203,10 @@ class LiveCardVApp extends StatelessWidget {
                 );
 
                 final feedback = item.feedback!;
-                showDialog(
+                showGlassDialog(
                   context: context,
                   builder: (context) {
-                    return SimpleDialog(
+                    return GlassSimpleDialog(
                       contentPadding: const .fromLTRB(24, 16, 24, 19),
                       children: [
                         for (var i in feedback) ...[

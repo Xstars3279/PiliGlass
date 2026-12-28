@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/progress_bar/video_progress_indicator.dart';
 import 'package:PiliPlus/common/widgets/select_mask.dart';
 import 'package:PiliPlus/models/common/sponsor_block/segment_type.dart';
@@ -51,9 +52,9 @@ class DetailItem extends StatelessWidget {
   final bool? checked;
   final ValueChanged<BiliDownloadEntryInfo>? onSelect;
 
-  void showSegmentsDetail(BuildContext context) => showDialog(
+  void showSegmentsDetail(BuildContext context) => showGlassDialog(
     context: context,
-    builder: (context) => SimpleDialog(
+    builder: (context) => GlassSimpleDialog(
       clipBehavior: .hardEdge,
       contentPadding: const .symmetric(vertical: 10),
       children: entry.segments!
@@ -90,9 +91,9 @@ class DetailItem extends StatelessWidget {
     final canDel = onDelete != null;
     final enableMultiSelect = controller.enableMultiSelect.value;
     void onLongPress() => canDel && !enableMultiSelect
-        ? showDialog(
+        ? showGlassDialog(
             context: context,
-            builder: (context) => SimpleDialog(
+            builder: (context) => GlassSimpleDialog(
               clipBehavior: .hardEdge,
               contentPadding: const .symmetric(vertical: 12),
               children: [

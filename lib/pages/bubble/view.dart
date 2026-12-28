@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/revamp_fab.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
@@ -90,9 +91,9 @@ class _BubblePageState extends State<BubblePage>
               if (item != null) {
                 return RevampFab.extended(
                   tooltip: '排序',
-                  onPressed: () => showDialog(
+                  onPressed: () => showGlassDialog(
                     context: context,
-                    builder: (context) => SimpleDialog(
+                    builder: (context) => GlassSimpleDialog(
                       clipBehavior: .hardEdge,
                       contentPadding: const .symmetric(vertical: 12),
                       children: sortInfo.sortItems!.map(

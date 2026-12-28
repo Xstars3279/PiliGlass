@@ -57,14 +57,22 @@ abstract final class UiSpace {
 /// Corners. An inner corner is the outer one less the space between them,
 /// and never under [small]: see [nested].
 abstract final class UiRadius {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 24;
+  static const double xxl = 28;
+  static const double alert = 34;
+
   /// badges, the labels on a cover, the selected block in a menu
-  static const double small = 8;
+  static const double small = sm;
 
   /// covers, posters, thumbnails, the sub-replies, a quoted card
   static const double medium = 12;
 
   /// groups, menus, dialogs, the top of a sheet
-  static const double large = 24;
+  static const double large = xl;
 
   // buttons, capsules, the bars, search and input fields are fully round:
   // a StadiumBorder, half their height
@@ -73,8 +81,8 @@ abstract final class UiRadius {
       outer - gap < small ? small : outer - gap;
 }
 
-/// Type: five levels, weights 400, 500 and 600 only. A user who set the
-/// app's font weight (全局字体粗细) gets theirs instead.
+/// Type: unified scale inspired by iOS / prism_ui Dynamic Type with zero
+/// extra letter spacing and crisp line heights. Respects user font weight.
 abstract final class UiType {
   static FontWeight _w(FontWeight weight) {
     final user = Pref.appFontWeight;
@@ -82,25 +90,36 @@ abstract final class UiType {
   }
 
   static TextStyle _style(double size, double line, FontWeight weight) =>
-      TextStyle(fontSize: size, height: line / size, fontWeight: _w(weight));
+      TextStyle(
+        fontSize: size,
+        height: line / size,
+        fontWeight: _w(weight),
+        letterSpacing: 0,
+      );
 
   /// the title of a top level page
-  static TextStyle get largeTitle => _style(24, 32, FontWeight.w600);
+  static TextStyle get largeTitle => _style(24, 30, FontWeight.w600);
 
   /// a bar's title, a section's, a video's on its page, a name
-  static TextStyle get title => _style(17, 24, FontWeight.w600);
+  static TextStyle get title => _style(17, 22, FontWeight.w600);
 
   /// a row's title, a comment
-  static TextStyle get body => _style(15, 22, FontWeight.w400);
+  static TextStyle get body => _style(15.5, 22, FontWeight.w400);
 
   /// a card's title
-  static TextStyle get bodyStrong => _style(15, 22, FontWeight.w500);
+  static TextStyle get bodyStrong => _style(15.5, 22, FontWeight.w500);
 
   /// an UP's name, views, a description, a time
   static TextStyle get caption => _style(13, 18, FontWeight.w400);
 
   /// badges, the figures on a cover, the dock's labels
   static TextStyle get label => _style(11, 14, FontWeight.w500);
+
+  /// prism_ui grouped settings typography
+  static TextStyle get settingHeader => _style(15, 20, FontWeight.w600);
+  static TextStyle get settingTitle => _style(16, 22, FontWeight.w400);
+  static TextStyle get settingSubtitle => _style(13.5, 18.5, FontWeight.w400);
+  static TextStyle get settingValue => _style(14, 19, FontWeight.w400);
 
   /// the weight a card's title takes, at the size it has
   static FontWeight get cardTitleWeight => _w(FontWeight.w500);
@@ -120,21 +139,34 @@ abstract final class UiColor {
       FlexSchemeVariant.neutral,
       scheme.brightness,
     );
+    final secondaryBg = Color.alphaBlend(
+      scheme.primary.withValues(alpha: dark ? 0.24 : 0.13),
+      dark ? const Color(0xFF1A1B21) : Colors.white,
+    );
     return scheme.copyWith(
-      // the page
-      surface: dark ? n.surface : const Color.fromARGB(255, 245, 245, 247),
-      // the white blocks on it
-      surfaceContainerLow: dark ? n.surfaceContainer : n.surfaceContainerLowest,
-      surfaceContainerLowest: n.surfaceContainerLowest,
-      surfaceContainer: n.surfaceContainer,
-      surfaceContainerHigh: n.surfaceContainerHigh,
-      surfaceContainerHighest: n.surfaceContainerHighest,
+      // FlClash-inspired clean cool-gray canvas with pure white cards
+      surface: dark ? const Color(0xFF0E0F13) : const Color(0xFFF2F3F7),
+      surfaceContainerLowest: dark ? const Color(0xFF090A0D) : Colors.white,
+      surfaceContainerLow: dark ? const Color(0xFF1A1B21) : Colors.white,
+      surfaceContainer: dark
+          ? const Color(0xFF202229)
+          : const Color(0xFFF6F7FA),
+      surfaceContainerHigh: dark
+          ? const Color(0xFF282B34)
+          : const Color(0xFFECEEF3),
+      surfaceContainerHighest: dark
+          ? const Color(0xFF323642)
+          : const Color(0xFFE3E6ED),
       surfaceDim: n.surfaceDim,
-      surfaceBright: n.surfaceBright,
+      surfaceBright: dark ? const Color(0xFF2C2F3A) : Colors.white,
+      secondaryContainer: secondaryBg,
+      onSecondaryContainer: dark ? scheme.primaryContainer : scheme.primary,
       onSurface: n.onSurface,
       onSurfaceVariant: n.onSurfaceVariant,
       outline: n.outline,
-      outlineVariant: n.outlineVariant,
+      outlineVariant: dark
+          ? const Color(0xFF2E313C)
+          : const Color(0xFFDCDFE6),
       inverseSurface: n.inverseSurface,
       onInverseSurface: n.onInverseSurface,
       // no accent mixed into a raised surface
@@ -353,26 +385,26 @@ abstract final class UiGlass {
   static bool get liquid => level == UiGlassLevel.extreme;
 
   /// the colors behind the glass made more vivid where it shows them
-  static double get saturation => clear ? 1.5 : 1;
+  static double get saturation => clear ? 1.95 : 1;
 
   /// The unified alpha value across shell and panel floating surfaces.
   /// none: 1.0 (纯白不透明)
-  /// standard: 0.90
-  /// enhanced: 0.75 (原来的极致)
-  /// extreme: 0.30 (v0.1.4 的透明液态玻璃，底栏 0.28、按钮 0.40)
+  /// standard: 0.80
+  /// enhanced: 0.56 (通透折射玻璃，接近 prism_ui regular 0x8AFDFDFD)
+  /// extreme: 0.30 (极致透明液态玻璃)
   static double get alpha => switch (level) {
     UiGlassLevel.none => 1.0,
-    UiGlassLevel.standard => 0.90,
-    UiGlassLevel.enhanced => 0.75,
+    UiGlassLevel.standard => 0.80,
+    UiGlassLevel.enhanced => 0.56,
     UiGlassLevel.extreme => extremeShellAlpha,
   };
 
-  /// the shell: solid, 90%, 75% or the clear 30% of 极致 (tunable)
+  /// the shell: solid, 80%, 56% or the clear 30% of 极致 (tunable)
   static double get shellAlpha => alpha;
   static double get shellBlur => switch (level) {
     UiGlassLevel.none => 0,
-    UiGlassLevel.standard => 6,
-    UiGlassLevel.enhanced => 6,
+    UiGlassLevel.standard => 4,
+    UiGlassLevel.enhanced => 3,
     // v0.1.4 let the lens do the work, not the blur
     UiGlassLevel.extreme => extremeShellBlur,
   };
@@ -450,10 +482,15 @@ abstract final class UiGlass {
 
   /// The pill behind the selected item in the bottom dock only.
   static Color dockSelected(ColorScheme colorScheme) {
-    if (!liquid) return colorScheme.secondaryContainer;
-    return colorScheme.brightness.isDark
-        ? Colors.white.withValues(alpha: 0.16)
-        : Colors.black.withValues(alpha: 0.12);
+    if (!clear) return colorScheme.secondaryContainer;
+    if (liquid) {
+      return colorScheme.brightness.isDark
+          ? Colors.white.withValues(alpha: 0.16)
+          : Colors.black.withValues(alpha: 0.10);
+    }
+    return colorScheme.primary.withValues(
+      alpha: colorScheme.brightness.isDark ? 0.22 : 0.13,
+    );
   }
 
   /// a panel bending what is behind it, at 极致 only, as v0.1.4's GlassBox

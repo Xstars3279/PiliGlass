@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
 import 'package:PiliPlus/models_new/live/live_medal_wall/data.dart';
 import 'package:PiliPlus/pages/member/widget/medal_widget.dart';
@@ -17,7 +18,7 @@ class MedalWall extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    return AlertDialog(
+    return GlassAlertDialog(
       clipBehavior: .hardEdge,
       title: const Text('粉丝勋章墙'),
       contentPadding: const .symmetric(vertical: 16),

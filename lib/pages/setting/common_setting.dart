@@ -90,14 +90,21 @@ class _CommonSettingState extends State<CommonSetting> {
                   sliver: RevampSliverGroup(
                     margin: EdgeInsets.zero,
                     sliver: SliverPadding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       sliver: SliverList.separated(
                         itemCount: items.length,
                         itemBuilder: (context, i) => Material(
                           type: MaterialType.transparency,
                           child: items[i].widget,
                         ),
-                        separatorBuilder: (_, _) => const RevampRowDivider(),
+                        separatorBuilder: (_, i) => RevampRowDivider(
+                          indent:
+                              items[i].leading != null ||
+                                  (i + 1 < items.length &&
+                                      items[i + 1].leading != null)
+                              ? RevampRowDivider.rowTextStart
+                              : UiSpace.card,
+                        ),
                       ),
                     ),
                   ),
@@ -114,7 +121,7 @@ class _CommonSettingState extends State<CommonSetting> {
                 sliver: RevampSliverGroup(
                   margin: EdgeInsets.zero,
                   sliver: SliverPadding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     sliver: SliverList.separated(
                       itemCount: settings.length,
                       // ink ripples need a Material above the group's color
@@ -122,7 +129,14 @@ class _CommonSettingState extends State<CommonSetting> {
                         type: MaterialType.transparency,
                         child: settings[index].widget,
                       ),
-                      separatorBuilder: (_, _) => const RevampRowDivider(),
+                      separatorBuilder: (_, index) => RevampRowDivider(
+                        indent:
+                            settings[index].leading != null ||
+                                (index + 1 < settings.length &&
+                                    settings[index + 1].leading != null)
+                            ? RevampRowDivider.rowTextStart
+                            : UiSpace.card,
+                      ),
                     ),
                   ),
                 ),

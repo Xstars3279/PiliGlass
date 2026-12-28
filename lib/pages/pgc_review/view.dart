@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_tab_strip.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/revamp_fab.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
@@ -135,9 +136,9 @@ class _PgcReviewPageState extends State<PgcReviewPage>
               kFloatingActionButtonMargin,
         ),
         child: RevampFab(
-          onPressed: () => showDialog(
+          onPressed: () => showGlassDialog(
             context: context,
-            builder: (context) => SimpleDialog(
+            builder: (context) => GlassSimpleDialog(
               clipBehavior: Clip.hardEdge,
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
               children: [

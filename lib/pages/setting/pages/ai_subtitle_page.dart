@@ -1,6 +1,8 @@
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/services/ai_subtitle_service.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
@@ -30,27 +32,12 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
 
   Future<void> _selectLang() async {
     final current = AiSubtitleLang.fromCode(Pref.aiSubtitleLang);
-    final selected = await showDialog<AiSubtitleLang>(
+    final selected = await showGlassDialog<AiSubtitleLang>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('识别语言'),
-        children: [
-          for (final lang in AiSubtitleLang.values)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, lang),
-              child: Row(
-                children: [
-                  Expanded(child: Text(lang.label)),
-                  if (lang == current)
-                    Icon(
-                      Icons.check_rounded,
-                      size: 18,
-                      color: ColorScheme.of(context).primary,
-                    ),
-                ],
-              ),
-            ),
-        ],
+      builder: (context) => SelectDialog<AiSubtitleLang>(
+        title: '识别语言',
+        value: current,
+        values: AiSubtitleLang.values.map((e) => (e, e.label)).toList(),
       ),
     );
     if (selected != null && selected != current) {
@@ -61,27 +48,12 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
 
   Future<void> _selectCacheLimit() async {
     final current = AiSubtitleCacheLimit.fromMb(Pref.aiSubtitleCacheLimitMb);
-    final selected = await showDialog<AiSubtitleCacheLimit>(
+    final selected = await showGlassDialog<AiSubtitleCacheLimit>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('字幕缓存上限'),
-        children: [
-          for (final limit in AiSubtitleCacheLimit.values)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, limit),
-              child: Row(
-                children: [
-                  Expanded(child: Text(limit.label)),
-                  if (limit == current)
-                    Icon(
-                      Icons.check_rounded,
-                      size: 18,
-                      color: ColorScheme.of(context).primary,
-                    ),
-                ],
-              ),
-            ),
-        ],
+      builder: (context) => SelectDialog<AiSubtitleCacheLimit>(
+        title: '字幕缓存上限',
+        value: current,
+        values: AiSubtitleCacheLimit.values.map((e) => (e, e.label)).toList(),
       ),
     );
     if (selected != null && selected != current) {
@@ -99,9 +71,9 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
     List<(String label, String value)> presets = const [],
   }) async {
     final ctrl = TextEditingController(text: initialValue);
-    final saved = await showDialog<String>(
+    final saved = await showGlassDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlertDialog(
         title: Text(title),
         content: SingleChildScrollView(
           child: Column(
@@ -162,9 +134,9 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
 
   Future<void> _selectMaxChars() async {
     final current = AiSubtitleMaxChars.fromCount(Pref.aiSubtitleMaxChars);
-    final selected = await showDialog<AiSubtitleMaxChars>(
+    final selected = await showGlassDialog<AiSubtitleMaxChars>(
       context: context,
-      builder: (context) => SimpleDialog(
+      builder: (context) => GlassSimpleDialog(
         title: const Text('单条字幕最长字数'),
         children: [
           for (final item in AiSubtitleMaxChars.values)
@@ -210,8 +182,7 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
             _buildSectionTitle(context, '识别设置'),
             RevampGroup(
               margin: const EdgeInsets.symmetric(horizontal: UiSpace.page),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: RevampSeparatedColumn(
                 children: [
                   SwitchListTile(
                     secondary: const Icon(Icons.subtitles_outlined),
@@ -250,8 +221,7 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
             _buildSectionTitle(context, '云端 API 设置（OpenAI Whisper 兼容）'),
             RevampGroup(
               margin: const EdgeInsets.symmetric(horizontal: UiSpace.page),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: RevampSeparatedColumn(
                 children: [
                   ListTile(
                     leading: const Icon(Icons.link_rounded),
@@ -307,8 +277,7 @@ class _AiSubtitleSettingPageState extends State<AiSubtitleSettingPage> {
             _buildSectionTitle(context, '本地字幕缓存'),
             RevampGroup(
               margin: const EdgeInsets.symmetric(horizontal: UiSpace.page),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              child: RevampSeparatedColumn(
                 children: [
                   ListTile(
                     leading: const Icon(Icons.data_usage_outlined),
@@ -389,9 +358,9 @@ class _AiSubtitleCachePageState extends State<_AiSubtitleCachePage> {
                     '[${_fmtClock(s.startSec)} - ${_fmtClock(s.endSec)}] ${s.text}',
               )
               .join('\n');
-    await showDialog<void>(
+    await showGlassDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlertDialog(
         title: Text(
           entry.title,
           maxLines: 2,
@@ -443,9 +412,9 @@ class _AiSubtitleCachePageState extends State<_AiSubtitleCachePage> {
 
   Future<void> _clearAll() async {
     if (_entries.isEmpty) return;
-    final ok = await showDialog<bool>(
+    final ok = await showGlassDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlertDialog(
         title: const Text('清空全部字幕缓存？'),
         content: Text('将删除本地 ${_entries.length} 条 AI 字幕缓存文件。'),
         actions: [

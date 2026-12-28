@@ -56,6 +56,7 @@ class Mp4DownloadTask {
     required this.preferAudioQa,
     required this.qualityDesc,
     required this.audioDesc,
+    this.audioOnly = false,
     this.seasonId,
     this.epid,
     this.videoType = VideoType.ugc,
@@ -77,6 +78,7 @@ class Mp4DownloadTask {
   final int preferAudioQa;
   String qualityDesc;
   String audioDesc;
+  final bool audioOnly;
   final int? seasonId;
   final int? epid;
   final VideoType videoType;
@@ -98,6 +100,7 @@ class Mp4DownloadTask {
     'preferAudioQa': preferAudioQa,
     'qualityDesc': qualityDesc,
     'audioDesc': audioDesc,
+    'audioOnly': audioOnly,
     'seasonId': seasonId,
     'epid': epid,
     'videoType': videoType.index,
@@ -133,6 +136,7 @@ class Mp4DownloadTask {
       preferAudioQa: json['preferAudioQa'] as int? ?? 30280,
       qualityDesc: json['qualityDesc'] as String? ?? '',
       audioDesc: json['audioDesc'] as String? ?? '',
+      audioOnly: json['audioOnly'] as bool? ?? false,
       seasonId: json['seasonId'] as int?,
       epid: json['epid'] as int?,
       videoType:
@@ -249,6 +253,7 @@ class Mp4DownloadService extends GetxService {
     ugc.EpisodeItem? videoArc,
     required VideoQuality videoQuality,
     required AudioQuality audioQuality,
+    bool audioOnly = false,
   }) {
     final cid = page.cid!;
     if (isCidQueuedOrDone(cid)) {
@@ -271,8 +276,9 @@ class Mp4DownloadService extends GetxService {
       cover: cover,
       preferVideoQa: videoQuality.code,
       preferAudioQa: audioQuality.code,
-      qualityDesc: videoQuality.desc,
+      qualityDesc: audioOnly ? '仅音频' : videoQuality.desc,
       audioDesc: audioQuality.desc,
+      audioOnly: audioOnly,
       videoType: VideoType.ugc,
       createdAt: DateTime.now().millisecondsSinceEpoch,
     );
@@ -284,6 +290,7 @@ class Mp4DownloadService extends GetxService {
     required pgc.EpisodeItem episode,
     required VideoQuality quality,
     required AudioQuality audioQuality,
+    bool audioOnly = false,
   }) {
     final cid = episode.cid!;
     if (isCidQueuedOrDone(cid)) {
@@ -306,8 +313,9 @@ class Mp4DownloadService extends GetxService {
       cover: (episode.cover ?? pgcItem.cover ?? '').http2https,
       preferVideoQa: quality.code,
       preferAudioQa: audioQuality.code,
-      qualityDesc: quality.desc,
+      qualityDesc: audioOnly ? '仅音频' : quality.desc,
       audioDesc: audioQuality.desc,
+      audioOnly: audioOnly,
       videoType: episode.from == 'pugv' ? VideoType.pugv : VideoType.pgc,
       createdAt: DateTime.now().millisecondsSinceEpoch,
     );
@@ -439,11 +447,12 @@ class Mp4DownloadService extends GetxService {
       SmartDialog.showToast('未找到视频文件信息');
       return;
     }
-    if (Platform.isAndroid) {
+      if (Platform.isAndroid) {
       try {
         await _channel.invokeMethod<bool>('openVideo', {
           'uri': uri,
           'path': filePath,
+          'audioOnly': task.audioOnly,
         });
       } catch (e) {
         final msg = e.toString();
@@ -564,49 +573,54 @@ class Mp4DownloadService extends GetxService {
       );
 
       if (res case Success(:final response)) {
-        String videoFilePath;
+        String? videoFilePath;
         String? audioFilePath;
 
         if (response.dash case final dash?) {
-          final allVideos = dash.video;
-          if (allVideos == null || allVideos.isEmpty) {
-            throw StateError('未获取到视频流');
+          String? videoUrl;
+          if (!task.audioOnly) {
+            final allVideos = dash.video;
+            if (allVideos == null || allVideos.isEmpty) {
+              throw StateError('未获取到视频流');
+            }
+            // Prefer MP4-compatible streams (avoid dvh1, avoid AV1 on Android < 10)
+            final allowAv1 = !Platform.isAndroid || DeviceUtils.sdkInt >= 29;
+            var compatVideos = allVideos.where((v) {
+              if (v.id == VideoQuality.dolbyVision.code) return false;
+              final codec = v.codecs ?? '';
+              if (codec.startsWith('dvh1')) return false;
+              if (!allowAv1 && codec.startsWith('av01')) return false;
+              return true;
+            }).toList();
+            if (compatVideos.isEmpty) {
+              compatVideos = allVideos;
+            }
+
+            final requestedQa = task.preferVideoQa == VideoQuality.dolbyVision.code
+                ? VideoQuality.hdr.code
+                : task.preferVideoQa;
+
+            final (
+              int targetQuality,
+              FormatItem targetFormat,
+              _,
+              VideoItem videoDash,
+            ) = VideoUtils.findTargetVideo(
+              compatVideos,
+              requestedQa,
+              response.acceptQuality,
+              response.supportFormats!,
+              _mp4CompatibleCodecs(),
+            );
+            task.qualityDesc =
+                targetFormat.displayDesc ??
+                VideoQuality.fromCode(targetQuality).shortDesc;
+
+            videoUrl = VideoUtils.getCdnUrl(videoDash.playUrls);
+            videoFilePath = path.join(workDir.path, 'video.m4s');
+          } else {
+            task.qualityDesc = '仅音频';
           }
-          // Prefer MP4-compatible streams (avoid dvh1, avoid AV1 on Android < 10)
-          final allowAv1 = !Platform.isAndroid || DeviceUtils.sdkInt >= 29;
-          var compatVideos = allVideos.where((v) {
-            if (v.id == VideoQuality.dolbyVision.code) return false;
-            final codec = v.codecs ?? '';
-            if (codec.startsWith('dvh1')) return false;
-            if (!allowAv1 && codec.startsWith('av01')) return false;
-            return true;
-          }).toList();
-          if (compatVideos.isEmpty) {
-            compatVideos = allVideos;
-          }
-
-          final requestedQa = task.preferVideoQa == VideoQuality.dolbyVision.code
-              ? VideoQuality.hdr.code
-              : task.preferVideoQa;
-
-          final (
-            int targetQuality,
-            FormatItem targetFormat,
-            _,
-            VideoItem videoDash,
-          ) = VideoUtils.findTargetVideo(
-            compatVideos,
-            requestedQa,
-            response.acceptQuality,
-            response.supportFormats!,
-            _mp4CompatibleCodecs(),
-          );
-          task.qualityDesc =
-              targetFormat.displayDesc ??
-              VideoQuality.fromCode(targetQuality).shortDesc;
-
-          final videoUrl = VideoUtils.getCdnUrl(videoDash.playUrls);
-          videoFilePath = path.join(workDir.path, 'video.m4s');
 
           String? audioUrl;
           final audioList = dash.audio;
@@ -627,10 +641,12 @@ class Mp4DownloadService extends GetxService {
             );
             final chosenQa = AudioQuality.fromCode(audioDash.id);
             task.audioDesc = autoFallback
-                ? '${chosenQa.desc} (MP4兼容)'
+                ? '${chosenQa.desc} (${task.audioOnly ? 'M4A' : 'MP4'}兼容)'
                 : chosenQa.desc;
             audioUrl = VideoUtils.getCdnUrl(audioDash.playUrls, isAudio: true);
             audioFilePath = path.join(workDir.path, 'audio.m4s');
+          } else if (task.audioOnly) {
+            throw StateError('该视频暂无可用音频流');
           } else {
             task.audioDesc = '无音轨';
           }
@@ -638,33 +654,34 @@ class Mp4DownloadService extends GetxService {
           tasks.refresh();
 
           int videoRecv = 0;
-          int videoTotal = 1;
+          int videoTotal = videoUrl == null ? 0 : 1;
           int audioRecv = 0;
           int audioTotal = audioUrl == null ? 0 : 1;
 
           void updateProgress() {
             if (!tasks.contains(task)) return;
-            final denom = (videoTotal > 0 ? videoTotal : 1) +
+            final denom = (videoTotal > 0 ? videoTotal : 0) +
                 (audioTotal > 0 ? audioTotal : 0);
             final frac = denom > 0
                 ? ((videoRecv + audioRecv) / denom).clamp(0.0, 1.0)
                 : 0.0;
-            // Reserve 0.90..1.0 for local MP4 muxing
+            // Reserve 0.90..1.0 for local MP4/M4A muxing
             task.progress = frac * 0.90;
             tasks.refresh();
           }
 
           await Future.wait([
-            _downloadSingle(
-              url: videoUrl,
-              filePath: videoFilePath,
-              isVideo: true,
-              onProgress: (r, t) {
-                videoRecv = r;
-                if (t > 0) videoTotal = t;
-                updateProgress();
-              },
-            ),
+            if (videoUrl != null && videoFilePath != null)
+              _downloadSingle(
+                url: videoUrl,
+                filePath: videoFilePath,
+                isVideo: true,
+                onProgress: (r, t) {
+                  videoRecv = r;
+                  if (t > 0) videoTotal = t;
+                  updateProgress();
+                },
+              ),
             if (audioUrl != null && audioFilePath != null)
               _downloadSingle(
                 url: audioUrl,
@@ -679,15 +696,23 @@ class Mp4DownloadService extends GetxService {
           ]);
         } else if (response.durl != null && response.durl!.isNotEmpty) {
           final first = response.durl!.first;
-          videoFilePath = path.join(workDir.path, 'video.mp4');
-          task
-            ..qualityDesc = 'MP4'
-            ..audioDesc = '内置';
+          final durlPath = path.join(workDir.path, 'video.mp4');
+          if (task.audioOnly) {
+            audioFilePath = durlPath;
+            task
+              ..qualityDesc = '仅音频'
+              ..audioDesc = '提取音轨';
+          } else {
+            videoFilePath = durlPath;
+            task
+              ..qualityDesc = 'MP4'
+              ..audioDesc = '内置';
+          }
           tasks.refresh();
           await _downloadSingle(
             url: VideoUtils.getCdnUrl(first.playUrls),
-            filePath: videoFilePath,
-            isVideo: true,
+            filePath: durlPath,
+            isVideo: !task.audioOnly,
             onProgress: (r, t) {
               if (!tasks.contains(task)) return;
               if (t > 0) {
@@ -712,6 +737,7 @@ class Mp4DownloadService extends GetxService {
           videoPath: videoFilePath,
           audioPath: audioFilePath,
           title: task.title,
+          audioOnly: task.audioOnly,
         );
 
         task
@@ -721,7 +747,9 @@ class Mp4DownloadService extends GetxService {
           ..outputUri = result.uri;
         tasks.refresh();
         await _saveTasks();
-        SmartDialog.showToast('已导出 MP4：${task.title}');
+        SmartDialog.showToast(
+          task.audioOnly ? '已导出音频：${task.title}' : '已导出 MP4：${task.title}',
+        );
       } else {
         throw StateError(res.toString());
       }
@@ -780,16 +808,20 @@ class Mp4DownloadService extends GetxService {
   }
 
   Future<({String displayPath, String? uri})> _exportMp4({
-    required String videoPath,
+    required String? videoPath,
     required String? audioPath,
     required String title,
+    bool audioOnly = false,
   }) async {
     final sanitized = title
         .replaceAll(RegExp(r'[\\/:*?"<>|\r\n\t]'), '_')
         .trim();
-    final stem = sanitized.isEmpty ? 'PiliGlass_video' : sanitized;
+    final stem = sanitized.isEmpty
+        ? (audioOnly ? 'PiliGlass_audio' : 'PiliGlass_video')
+        : sanitized;
     final clipped = stem.length > 88 ? stem.substring(0, 88) : stem;
-    final fileName = '$clipped.mp4';
+    final ext = audioOnly ? 'm4a' : 'mp4';
+    final fileName = '$clipped.$ext';
 
     if (Platform.isAndroid) {
       final treeUri = Pref.localVideoDownloadUri;
@@ -798,16 +830,18 @@ class Mp4DownloadService extends GetxService {
         'audioPath': audioPath,
         'fileName': fileName,
         'treeUri': treeUri,
+        'audioOnly': audioOnly,
       });
+      final defaultDir = audioOnly ? 'Music/PiliGlass' : 'Movies/PiliGlass';
       final displayPath =
-          res?['displayPath'] as String? ?? 'Movies/PiliGlass/$fileName';
+          res?['displayPath'] as String? ?? '$defaultDir/$fileName';
       final uri = res?['uri'] as String?;
       return (displayPath: displayPath, uri: uri);
     }
 
     // Desktop fallback using system ffmpeg if available
     final targetDir = Directory(
-      Pref.localVideoDownloadUri ?? path.join(downloadPath, 'mp4'),
+      Pref.localVideoDownloadUri ?? path.join(downloadPath, ext),
     );
     if (!targetDir.existsSync()) {
       await targetDir.create(recursive: true);
@@ -815,16 +849,35 @@ class Mp4DownloadService extends GetxService {
     var outFile = File(path.join(targetDir.path, fileName));
     var idx = 1;
     while (outFile.existsSync()) {
-      outFile = File(path.join(targetDir.path, '${clipped}_$idx.mp4'));
+      outFile = File(path.join(targetDir.path, '${clipped}_$idx.$ext'));
       idx++;
     }
-    if (audioPath == null) {
+    if (audioOnly) {
+      if (audioPath == null) {
+        throw StateError('未找到音频文件');
+      }
+      final proc = await Process.run('ffmpeg', [
+        '-y',
+        '-i',
+        audioPath,
+        '-vn',
+        '-c:a',
+        'copy',
+        outFile.path,
+      ]);
+      if (proc.exitCode != 0) {
+        throw StateError('ffmpeg 音频提取失败：${proc.stderr}');
+      }
+    } else if (audioPath == null) {
+      if (videoPath == null) {
+        throw StateError('未找到视频文件');
+      }
       await File(videoPath).copy(outFile.path);
     } else {
       final proc = await Process.run('ffmpeg', [
         '-y',
         '-i',
-        videoPath,
+        videoPath!,
         '-i',
         audioPath,
         '-c',

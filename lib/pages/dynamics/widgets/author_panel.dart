@@ -5,6 +5,7 @@ import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_icon_button.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_sheet.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
@@ -453,7 +454,7 @@ class AuthorPanel extends StatelessWidget {
                       );
                       if (res case Success(:final response)) {
                         if (context.mounted) {
-                          showDialog(
+                          showGlassDialog(
                             context: context,
                             builder: (context) {
                               final selection = response.upReplySelection;
@@ -462,7 +463,7 @@ class AuthorPanel extends StatelessWidget {
                               final reply = response.upReply;
                               final enableReply = reply.status == 1;
 
-                              return SimpleDialog(
+                              return GlassSimpleDialog(
                                 clipBehavior: .hardEdge,
                                 contentPadding: const .symmetric(vertical: 12),
                                 children: [
@@ -529,9 +530,9 @@ class AuthorPanel extends StatelessWidget {
                         }
                       }
 
-                      showDialog(
+                      showGlassDialog(
                         context: context,
-                        builder: (context) => SimpleDialog(
+                        builder: (context) => GlassSimpleDialog(
                           clipBehavior: Clip.hardEdge,
                           contentPadding: const .symmetric(vertical: 12),
                           children: [
@@ -575,9 +576,9 @@ class AuthorPanel extends StatelessWidget {
                   ListTile(
                     onTap: () {
                       Get.back();
-                      showDialog(
+                      showGlassDialog(
                         context: context,
-                        builder: (context) => AlertDialog(
+                        builder: (context) => GlassAlertDialog(
                           title: const Text('确定删除该动态?'),
                           actions: [
                             TextButton(

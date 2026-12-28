@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_back_button.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_icon_button.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_menu.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_tab_bar.dart';
@@ -672,9 +673,9 @@ class _MemberPageState extends State<MemberPage> {
   Future<void> _showFollowTime() async {
     void onShow() {
       if (!mounted) return;
-      showDialog(
+      showGlassDialog(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => GlassAlertDialog(
           title: Text(_userController.username ?? ''),
           content: Text(_cacheFollowTime!),
           actions: [
@@ -711,7 +712,7 @@ class _MemberPageState extends State<MemberPage> {
   Future<void> _showLiveMedalWall() async {
     void onShow() {
       if (!mounted) return;
-      showDialog(
+      showGlassDialog(
         context: context,
         builder: (context) => MedalWall(response: _cacheMedalData!),
       );

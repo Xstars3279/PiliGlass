@@ -49,9 +49,9 @@ void _showEmoteDialog(ModuleDynamicModel? moduleDynamic) {
     }
   }
   if (emotes == null || emotes.isEmpty) return;
-  showDialog(
+  showGlassDialog(
     context: Get.context!,
-    builder: (context) => Dialog(
+    builder: (context) => GlassBareDialog(
       child: Padding(
         padding: const .symmetric(horizontal: 20, vertical: 16),
         child: SelectionArea(
@@ -90,9 +90,9 @@ void _showEmoteDialog(ModuleDynamicModel? moduleDynamic) {
 }
 
 void _showTextDialog(String text) {
-  showDialog(
+  showGlassDialog(
     context: Get.context!,
-    builder: (context) => Dialog(
+    builder: (context) => GlassBareDialog(
       child: Padding(
         padding: const .symmetric(horizontal: 20, vertical: 16),
         child: SelectionArea(

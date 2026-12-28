@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/rcmd_source.dart';
 import 'package:PiliPlus/pages/rcmd/controller.dart';
@@ -114,7 +115,7 @@ Future<void> _showRcmdSourceDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<RcmdSource>(
+  final res = await showGlassDialog<RcmdSource>(
     context: context,
     builder: (context) => SelectDialog<RcmdSource>(
       title: '首页推荐来源',

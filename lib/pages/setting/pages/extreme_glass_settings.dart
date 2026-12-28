@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -47,11 +48,10 @@ class _ExtremeGlassPageState extends State<ExtremeGlassPage> {
     final controller = TextEditingController(
       text: current.toStringAsFixed(decimals),
     );
-    final result = await showDialog<double>(
+    final result = await showGlassDialog<double>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: TextField(
+      builder: (context) {
+        final field = TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.numberWithOptions(
@@ -67,22 +67,40 @@ class _ExtremeGlassPageState extends State<ExtremeGlassPage> {
             helperText:
                 '范围 ${min.toStringAsFixed(decimals)} ~ ${max.toStringAsFixed(decimals)}$suffix',
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: Navigator.of(context).pop,
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              final parsed = double.tryParse(controller.text.trim());
-              if (parsed == null) return;
-              Navigator.of(context).pop(parsed.clamp(min, max).toDouble());
-            },
-            child: const Text('确定'),
-          ),
-        ],
-      ),
+        );
+        void submit() {
+          final parsed = double.tryParse(controller.text.trim());
+          if (parsed == null) return;
+          Navigator.of(context).pop(parsed.clamp(min, max).toDouble());
+        }
+
+        if (Revamp.enabled) {
+          return GlassDialogShell(
+            scrollable: false,
+            title: Text(title),
+            contentPadding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+            content: field,
+            actions: GlassDialogActions(
+              onCancel: Navigator.of(context).pop,
+              onConfirm: submit,
+            ),
+          );
+        }
+        return GlassAlertDialog(
+          title: Text(title),
+          content: field,
+          actions: [
+            TextButton(
+              onPressed: Navigator.of(context).pop,
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: submit,
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
     );
     controller.dispose();
     if (result != null) {
@@ -160,13 +178,18 @@ class _ExtremeGlassPageState extends State<ExtremeGlassPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: UiType.body),
+                    Text(
+                      title,
+                      style: Revamp.enabled ? UiType.settingTitle : UiType.body,
+                    ),
                     if (subtitle != null)
                       Text(
                         subtitle,
-                        style: UiType.caption.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        style:
+                            (Revamp.enabled
+                                    ? UiType.settingSubtitle
+                                    : UiType.caption)
+                                .copyWith(color: colorScheme.onSurfaceVariant),
                       ),
                   ],
                 ),
@@ -233,12 +256,14 @@ class _ExtremeGlassPageState extends State<ExtremeGlassPage> {
     required Future<void> Function(bool) onChanged,
   }) {
     return SwitchListTile(
-      title: Text(title, style: UiType.body),
+      title: Text(
+        title,
+        style: Revamp.enabled ? UiType.settingTitle : UiType.body,
+      ),
       subtitle: Text(
         subtitle,
-        style: UiType.caption.copyWith(
-          color: ColorScheme.of(context).onSurfaceVariant,
-        ),
+        style: (Revamp.enabled ? UiType.settingSubtitle : UiType.caption)
+            .copyWith(color: ColorScheme.of(context).onSurfaceVariant),
       ),
       value: value,
       onChanged: (v) => _apply(() => onChanged(v)),
@@ -268,7 +293,10 @@ class _ExtremeGlassPageState extends State<ExtremeGlassPage> {
         RevampGroup(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(children: revampDivided(children)),
+            child: RevampSeparatedColumn(
+              indentOf: (_) => UiSpace.card,
+              children: children,
+            ),
           ),
         ),
       ],

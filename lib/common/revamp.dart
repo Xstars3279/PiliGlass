@@ -476,32 +476,106 @@ class RevampGroupLabel extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: UiType.caption.copyWith(
-        fontWeight: UiType.label.fontWeight,
+      style: UiType.settingHeader.copyWith(
         color: ColorScheme.of(context).onSurfaceVariant,
       ),
     ),
   );
 }
 
-/// The line between two rows of a group: 1dp, from where the row's text
-/// starts, past its 24 icon and the 12 after it, to the group's padding.
+/// Physical-pixel hairline divider between grouped rows, starting at the row's
+/// text column (or card inset when there is no leading icon).
 class RevampRowDivider extends StatelessWidget {
   const RevampRowDivider({super.key, this.indent = rowTextStart});
 
-  /// where a row's text starts: its padding, the icon, the gap
-  static const double rowTextStart = UiSpace.card + 24 + UiSpace.iconText;
+  const RevampRowDivider.inset({super.key}) : indent = UiSpace.card;
+
+  /// where a row's text starts: its padding, the 24dp icon, and the 16dp gap
+  static const double rowTextStart = UiSpace.card + 24 + UiSpace.s16;
 
   final double indent;
 
+  /// Deepened hairline color shared by grouped row dividers and DividerTheme.
+  static Color colorOf(ColorScheme colorScheme) {
+    final isDark = colorScheme.brightness == Brightness.dark;
+    return Color.lerp(
+      colorScheme.outlineVariant,
+      isDark ? colorScheme.onSurface : colorScheme.outline,
+      isDark ? 0.16 : 0.30,
+    )!.withValues(alpha: isDark ? 0.80 : 0.94);
+  }
+
   @override
-  Widget build(BuildContext context) => Divider(
-    height: 1,
-    thickness: 1,
-    indent: indent,
-    endIndent: UiSpace.card,
-    color: ColorScheme.of(context).outlineVariant,
-  );
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final thickness = math.max(0.6, dpr > 0 ? 1.8 / dpr : 0.6);
+    final theme = Theme.of(context);
+    return Divider(
+      height: thickness,
+      thickness: thickness,
+      indent: indent,
+      endIndent: UiSpace.card,
+      color: colorOf(theme.colorScheme),
+    );
+  }
+}
+
+/// A column of grouped rows with smart hairlines that start under the text
+/// and smoothly fade out around whichever row is currently pressed, matching
+/// prism_ui's `_ListRowSeparator`.
+class RevampSeparatedColumn extends StatefulWidget {
+  const RevampSeparatedColumn({
+    super.key,
+    required this.children,
+    this.indentOf,
+  });
+
+  final List<Widget> children;
+  final double Function(int index)? indentOf;
+
+  @override
+  State<RevampSeparatedColumn> createState() => _RevampSeparatedColumnState();
+}
+
+class _RevampSeparatedColumnState extends State<RevampSeparatedColumn> {
+  int? _pressedIndex;
+
+  void _setPressed(int? index) {
+    if (_pressedIndex != index && mounted) {
+      setState(() => _pressedIndex = index);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.children;
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0)
+            AnimatedOpacity(
+              opacity:
+                  (_pressedIndex == i - 1 || _pressedIndex == i) ? 0.0 : 1.0,
+              duration: const Duration(milliseconds: 90),
+              child: RevampRowDivider(
+                indent:
+                    widget.indentOf?.call(i) ?? RevampRowDivider.rowTextStart,
+              ),
+            ),
+          Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _setPressed(i),
+            onPointerUp: (_) => _setPressed(null),
+            onPointerCancel: (_) => _setPressed(null),
+            child: items[i],
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// [rows] with a [RevampRowDivider] between each two

@@ -97,104 +97,112 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   Widget build(BuildContext context) {
     final isPortrait = widget.isPortrait;
     final isHorizontal = !isPortrait && widget.isHorizontal;
+    final revamp = Revamp.enabled;
     return SliverPadding(
-      padding: const .only(
-        left: Style.safeSpace,
-        right: Style.safeSpace,
-        top: 10,
-      ),
+      padding: revamp
+          ? const .fromLTRB(UiSpace.page, UiSpace.s12, UiSpace.page, 0)
+          : const .only(
+              left: Style.safeSpace,
+              right: Style.safeSpace,
+              top: 10,
+            ),
       sliver: Obx(
         () {
           final videoDetail = introController.videoDetail.value;
           final isLoading = videoDetail.bvid == null;
-          return SliverToBoxAdapter(
-            child: GestureDetector(
-              onTap: () {
-                if (isLoading) return;
-                feedBack();
-                introController.expand.toggle();
-              },
-              child: TranslucentColumn(
-                crossAxisAlignment: .start,
+          final showEpisodes =
+              !isLoading &&
+              (isPortrait ||
+                  !videoDetailCtr.plPlayerController.horizontalSeasonPanel) &&
+              (videoDetail.hasSeason || videoDetail.hasParts);
+
+          final infoContent = TranslucentColumn(
+            crossAxisAlignment: .start,
+            children: [
+              NoTranslucentArea(
+                child: _buildOwnerInfo(
+                  isLoading,
+                  isPortrait,
+                  isHorizontal,
+                  videoDetail,
+                ),
+              ),
+              SizedBox(height: revamp ? 10 : 8),
+              _buildTitle(isLoading, isHorizontal, videoDetail),
+              const SizedBox(height: 8),
+              Stack(
+                clipBehavior: .none,
                 children: [
-                  NoTranslucentArea(
-                    child: _buildOwnerInfo(
-                      isLoading,
-                      isPortrait,
-                      isHorizontal,
-                      videoDetail,
+                  _buildInfo(videoDetail.stat, videoDetail.pubdate),
+                  if (introController.enableAi) _aiBtn,
+                ],
+              ),
+              if (introController.showArgueMsg)
+                if (videoDetail.argueInfo?.argueMsg case final argueMsg?
+                    when argueMsg.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  _buildArgueInfo(argueMsg),
+                ],
+              if (isHorizontal && PlatformUtils.isDesktop)
+                ..._infos(videoDetail)
+              else
+                Obx(
+                  () => AnimatedHeightWidgetExt(
+                    expand: introController.expand.value,
+                    duration: const Duration(milliseconds: 300),
+                    child: TranslucentColumn(
+                      mainAxisSize: .min,
+                      crossAxisAlignment: .start,
+                      children: _infos(videoDetail),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  _buildTitle(isLoading, isHorizontal, videoDetail),
-                  const SizedBox(height: 8),
-                  Stack(
-                    clipBehavior: .none,
-                    children: [
-                      _buildInfo(videoDetail.stat, videoDetail.pubdate),
-                      if (introController.enableAi) _aiBtn,
-                    ],
-                  ),
-                  if (introController.showArgueMsg)
-                    if (videoDetail.argueInfo?.argueMsg case final argueMsg?
-                        when argueMsg.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      _buildArgueInfo(argueMsg),
-                    ],
-                  if (isHorizontal && PlatformUtils.isDesktop)
-                    ..._infos(videoDetail)
-                  else
-                    Obx(
-                      () => AnimatedHeightWidgetExt(
-                        expand: introController.expand.value,
-                        duration: const Duration(milliseconds: 300),
-                        child: TranslucentColumn(
-                          mainAxisSize: .min,
-                          crossAxisAlignment: .start,
-                          children: _infos(videoDetail),
+                ),
+              Obx(
+                () => introController.status.value
+                    ? const SizedBox.shrink()
+                    : Center(
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.refresh),
+                          onPressed: () {
+                            introController
+                              ..status.value = true
+                              ..queryVideoIntro();
+                            if (videoDetailCtr.videoUrl.isNullOrEmpty &&
+                                !videoDetailCtr.isQuerying) {
+                              videoDetailCtr.queryVideoUrl();
+                            }
+                          },
+                          label: const Text("点此重新加载"),
                         ),
                       ),
-                    ),
-                  Obx(
-                    () => introController.status.value
-                        ? const SizedBox.shrink()
-                        : Center(
-                            child: TextButton.icon(
-                              icon: const Icon(Icons.refresh),
-                              onPressed: () {
-                                introController
-                                  ..status.value = true
-                                  ..queryVideoIntro();
-                                if (videoDetailCtr.videoUrl.isNullOrEmpty &&
-                                    !videoDetailCtr.isQuerying) {
-                                  videoDetailCtr.queryVideoUrl();
-                                }
-                              },
-                              label: const Text("点此重新加载"),
-                            ),
-                          ),
-                  ),
-                  // 点赞收藏转发 布局样式2
-                  if (!isHorizontal) ...[
-                    const SizedBox(height: 8),
-                    actionGrid(
-                      context,
-                      isLoading,
-                      introController,
-                      videoDetail.stat,
-                    ),
-                  ],
-                  // 合集
-                  if (!isLoading &&
-                      (isPortrait ||
-                          !videoDetailCtr
-                              .plPlayerController
-                              .horizontalSeasonPanel)) ...[
+              ),
+              // 点赞收藏转发 布局样式2
+              if (!isHorizontal) ...[
+                SizedBox(height: revamp ? 10 : 8),
+                actionGrid(
+                  context,
+                  isLoading,
+                  introController,
+                  videoDetail.stat,
+                ),
+              ],
+            ],
+          );
+
+          final soloSeason =
+              showEpisodes && videoDetail.hasSeason && !videoDetail.hasParts;
+          final episodesContent = !showEpisodes
+              ? null
+              : Column(
+                  mainAxisSize: .min,
+                  crossAxisAlignment: .start,
+                  children: [
                     if (videoDetail.hasSeason)
                       NoTranslucentArea(
                         child: SeasonPanel(
                           showEpisodes: widget.showEpisodes,
                           ugcIntroController: introController,
+                          embedded: !soloSeason,
                         ),
                       ),
                     if (videoDetail.hasParts)
@@ -206,8 +214,55 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                         ),
                       ),
                   ],
-                ],
-              ),
+                );
+
+          return SliverToBoxAdapter(
+            child: GestureDetector(
+              onTap: () {
+                if (isLoading) return;
+                feedBack();
+                introController.expand.toggle();
+              },
+              child: revamp
+                  ? Column(
+                      mainAxisSize: .min,
+                      crossAxisAlignment: .stretch,
+                      children: [
+                        infoContent,
+                        if (soloSeason)
+                          NoTranslucentArea(
+                            child: SeasonPanel(
+                              showEpisodes: widget.showEpisodes,
+                              ugcIntroController: introController,
+                            ),
+                          )
+                        else if (episodesContent != null) ...[
+                          const SizedBox(height: UiSpace.s12),
+                          Material(
+                            color: colorScheme.surfaceContainerLow,
+                            shape: Revamp.rounded(UiRadius.xl),
+                            clipBehavior: .antiAlias,
+                            child: Padding(
+                              padding: const .fromLTRB(
+                                UiSpace.card,
+                                UiSpace.s4,
+                                UiSpace.card,
+                                UiSpace.s12,
+                              ),
+                              child: episodesContent,
+                            ),
+                          ),
+                        ],
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: .min,
+                      crossAxisAlignment: .start,
+                      children: [
+                        infoContent,
+                        ?episodesContent,
+                      ],
+                    ),
             ),
           );
         },
@@ -1081,6 +1136,9 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
             .map(
               (item) => SearchText(
                 fontSize: 13,
+                bgColor: Revamp.enabled
+                    ? colorScheme.surfaceContainerLow
+                    : null,
                 text: switch (item.tagType) {
                   'bgm' => item.tagName!.replaceFirst('发现', '♫ BGM：'),
                   'topic' => '#${item.tagName}',

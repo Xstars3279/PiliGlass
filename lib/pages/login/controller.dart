@@ -5,6 +5,7 @@ import 'package:PiliPlus/common/dial_prefix.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/radio_widget.dart';
 import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/http/loading_state.dart';
@@ -312,9 +313,9 @@ class LoginPageController extends GetxController
 
         TextEditingController textFieldController = TextEditingController();
         String captchaKey = '';
-        showDialog(
+        showGlassDialog(
           context: Get.context!,
-          builder: (context) => AlertDialog(
+          builder: (context) => GlassAlertDialog(
             titlePadding: const .only(left: 16, top: 18, right: 16, bottom: 12),
             contentPadding: const .symmetric(horizontal: 16),
             actionsPadding: const .symmetric(horizontal: 16, vertical: 12),
@@ -705,7 +706,7 @@ class LoginPageController extends GetxController
       ),
     };
     bool quickSelect = selectAccount.every((e) => e == selectAccount.first);
-    return showDialog(
+    return showGlassDialog(
       context: parentContext,
       builder: (context) {
         final colorScheme = ColorScheme.of(context);
@@ -753,166 +754,167 @@ class LoginPageController extends GetxController
           child: Text(label),
         );
 
-        return AlertDialog(
-          title: Revamp.enabled
-              ? Text('账号切换', style: UiType.title)
-              : Row(
-                  crossAxisAlignment: .start,
-                  children: [
-                    Text.rich(
-                      style: const TextStyle(height: 1.5),
-                      TextSpan(
-                        children: [
-                          const TextSpan(text: '账号切换'),
-                          TextSpan(
-                            text: '\nmid为0时使用匿名',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: colorScheme.outline,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        visualDensity: .compact,
-                        tapTargetSize: .shrinkWrap,
-                      ),
-                      onPressed: toggleQuick,
-                      child: Text(quickSelect ? '详细' : '快速'),
-                    ),
-                    IconButton(
-                      visualDensity: .compact,
-                      tooltip: '登录',
-                      onPressed: toLogin,
-                      iconSize: 18,
-                      icon: Icon(
-                        Icons.login_outlined,
-                        color: colorScheme.secondary,
-                      ),
-                    ),
-                  ],
+        final contentBody = AnimatedSize(
+          curve: Curves.easeIn,
+          alignment: .topCenter,
+          duration: const Duration(milliseconds: 200),
+          child: Column(
+            mainAxisSize: .min,
+            crossAxisAlignment: .start,
+            children: [
+              if (Revamp.enabled) ...[
+                Text(
+                  'mid为0时使用匿名',
+                  style: UiType.caption.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
-          titlePadding: Revamp.enabled
-              ? const .fromLTRB(20, 20, 20, 8)
-              : const .only(left: 22, top: 16, right: 22, bottom: 3),
-          contentPadding: Revamp.enabled
-              ? const .symmetric(horizontal: 24)
-              : const .symmetric(vertical: 5),
-          actionsPadding: Revamp.enabled
-              ? const .fromLTRB(20, 8, 20, 12)
-              : const .only(left: 16, right: 16, bottom: 10),
-          // 屏宽减 64, up to 360 (11.4)
-          insetPadding: Revamp.enabled
-              ? const .symmetric(horizontal: UiSpace.s32, vertical: UiSpace.s24)
-              : null,
-          constraints: Revamp.enabled
-              ? const BoxConstraints(maxWidth: 360)
-              : null,
-          content: SingleChildScrollView(
-            child: AnimatedSize(
-              curve: Curves.easeIn,
-              alignment: .topCenter,
-              duration: const Duration(milliseconds: 200),
-              child: Column(
-                mainAxisSize: .min,
-                crossAxisAlignment: .start,
-                children: [
-                  if (Revamp.enabled) ...[
-                    Text(
-                      'mid为0时使用匿名',
-                      style: UiType.caption.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: UiSpace.s8),
-                  ],
-                  quickSelect
-                      ? Builder(
-                          builder: (context) => RadioGroup<Account>(
-                            groupValue: selectAccount[0],
-                            onChanged: (v) {
-                              selectAccount.fillRange(
-                                0,
-                                selectAccount.length,
-                                v,
-                              );
-                              (context as Element).markNeedsBuild();
-                            },
-                            child: Column(
-                              crossAxisAlignment: .start,
-                              children: options.entries
-                                  .map(
-                                    (entry) => RadioWidget<Account>(
-                                      value: entry.key,
-                                      title: Text(entry.value),
-                                      mainAxisSize: .max,
-                                      padding: PlatformUtils.isDesktop
-                                          ? const .only(left: 4)
-                                          : const .only(
-                                              left: 4,
-                                              top: 2,
-                                              bottom: 2,
-                                            ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                          ),
-                        )
-                      : Column(
+                const SizedBox(height: UiSpace.s8),
+              ],
+              quickSelect
+                  ? Builder(
+                      builder: (context) => RadioGroup<Account>(
+                        groupValue: selectAccount[0],
+                        onChanged: (v) {
+                          selectAccount.fillRange(0, selectAccount.length, v);
+                          (context as Element).markNeedsBuild();
+                        },
+                        child: Column(
                           crossAxisAlignment: .start,
-                          children: AccountType.values
+                          children: options.entries
                               .map(
-                                (e) => Builder(
-                                  builder: (context) => RadioGroup<Account>(
-                                    groupValue: selectAccount[e.index],
-                                    onChanged: (v) {
-                                      selectAccount[e.index] = v!;
-                                      (context as Element).markNeedsBuild();
-                                    },
-                                    child: WrapRadioOptionsGroup<Account>(
-                                      groupTitle: e.title,
-                                      options: options,
-                                    ),
-                                  ),
+                                (entry) => RadioWidget<Account>(
+                                  value: entry.key,
+                                  title: Text(entry.value),
+                                  mainAxisSize: .max,
+                                  padding: PlatformUtils.isDesktop
+                                      ? const .only(left: 4)
+                                      : const .only(
+                                          left: 4,
+                                          top: 2,
+                                          bottom: 2,
+                                        ),
                                 ),
                               )
                               .toList(),
                         ),
-                ],
-              ),
-            ),
-          ),
-          // the title row is just the title: 详细 and the way to the login
-          // page sit at the left of the button row (11.4)
-          actions: Revamp.enabled
-              ? [
-                  Row(
-                    children: [
-                      action(quickSelect ? '详细' : '快速', toggleQuick),
-                      action('登录', toLogin),
-                      const Spacer(),
-                      action('取消', Get.back),
-                      action('确定', apply, accent: true),
-                    ],
-                  ),
-                ]
-              : [
-                  TextButton(
-                    onPressed: Get.back,
-                    child: Text(
-                      '取消',
-                      style: TextStyle(color: colorScheme.outline),
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: .start,
+                      children: AccountType.values
+                          .map(
+                            (e) => Builder(
+                              builder: (context) => RadioGroup<Account>(
+                                groupValue: selectAccount[e.index],
+                                onChanged: (v) {
+                                  selectAccount[e.index] = v!;
+                                  (context as Element).markNeedsBuild();
+                                },
+                                child: WrapRadioOptionsGroup<Account>(
+                                  groupTitle: e.title,
+                                  options: options,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
                     ),
-                  ),
-                  TextButton(
+            ],
+          ),
+        );
+
+        if (Revamp.enabled) {
+          return GlassDialogShell(
+            maxWidth: 360,
+            title: const Text('账号切换'),
+            contentPadding: const .fromLTRB(24, 4, 24, 12),
+            content: contentBody,
+            actions: Padding(
+              padding: const .fromLTRB(16, 4, 16, 14),
+              child: Row(
+                children: [
+                  action(quickSelect ? '详细' : '快速', toggleQuick),
+                  action('登录', toLogin),
+                  const Spacer(),
+                  action('取消', Get.back),
+                  const SizedBox(width: 4),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      elevation: 0,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: const StadiumBorder(),
+                      textStyle: UiType.bodyStrong.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     onPressed: apply,
                     child: const Text('确定'),
                   ),
                 ],
+              ),
+            ),
+          );
+        }
+
+        return GlassAlertDialog(
+          title: Row(
+            crossAxisAlignment: .start,
+            children: [
+              Text.rich(
+                style: const TextStyle(height: 1.5),
+                TextSpan(
+                  children: [
+                    const TextSpan(text: '账号切换'),
+                    TextSpan(
+                      text: '\nmid为0时使用匿名',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: colorScheme.outline,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                style: TextButton.styleFrom(
+                  visualDensity: .compact,
+                  tapTargetSize: .shrinkWrap,
+                ),
+                onPressed: toggleQuick,
+                child: Text(quickSelect ? '详细' : '快速'),
+              ),
+              IconButton(
+                visualDensity: .compact,
+                tooltip: '登录',
+                onPressed: toLogin,
+                iconSize: 18,
+                icon: Icon(
+                  Icons.login_outlined,
+                  color: colorScheme.secondary,
+                ),
+              ),
+            ],
+          ),
+          titlePadding: const .only(left: 22, top: 16, right: 22, bottom: 3),
+          contentPadding: const .symmetric(vertical: 5),
+          actionsPadding: const .only(left: 16, right: 16, bottom: 10),
+          content: SingleChildScrollView(child: contentBody),
+          actions: [
+            TextButton(
+              onPressed: Get.back,
+              child: Text(
+                '取消',
+                style: TextStyle(color: colorScheme.outline),
+              ),
+            ),
+            TextButton(
+              onPressed: apply,
+              child: const Text('确定'),
+            ),
+          ],
         );
       },
     );

@@ -6,9 +6,9 @@ void showReplyCopyDialog(
   Map<String, Emote> emotes,
 ) {
   bool showEmote = false;
-  showDialog(
+  showGlassDialog(
     context: context,
-    builder: (context) => Dialog(
+    builder: (context) => GlassBareDialog(
       constraints: const BoxConstraints.tightFor(width: 380),
       child: Padding(
         padding: const .symmetric(horizontal: 20, vertical: 16),

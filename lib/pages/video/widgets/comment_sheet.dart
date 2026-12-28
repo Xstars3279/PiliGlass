@@ -1208,7 +1208,7 @@ class _CommentPreviewCardState extends State<CommentPreviewCard> {
       child: Material(
         // a white block on the gray page, not a block in a block (6.5)
         color: colorScheme.surfaceContainerLow,
-        shape: Revamp.tileShape,
+        shape: Revamp.rounded(UiRadius.xl),
         clipBehavior: .antiAlias,
         child: InkWell(
           onTap: () => CommentSheet.open(_replyCtr),

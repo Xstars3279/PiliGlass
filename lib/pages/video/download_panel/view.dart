@@ -31,6 +31,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
@@ -68,6 +69,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
 
   late final cidSet = widget.cidSet;
   final Set<int> _selectedCids = <int>{};
+  bool _audioOnly = false;
   VideoQuality _quality = VideoQuality.fromCode(Pref.defaultVideoQa);
   AudioQuality _audioQuality = AudioQuality.fromCode(Pref.defaultAudioQa);
 
@@ -121,26 +123,39 @@ class _DownloadPanelState extends State<DownloadPanel> {
         children: [
           Expanded(
             child: Row(
-              spacing: 12,
+              spacing: 10,
               children: [
-                Text('画质', style: textStyle),
-                Builder(
-                  builder: (context) => _buildMenuAnchor<VideoQuality>(
-                    value: _quality,
-                    label: _quality.desc,
-                    items: VideoQuality.values,
-                    itemLabel: (e) => e.desc,
-                    onSelected: (value) {
-                      _quality = value;
-                      (context as Element).markNeedsBuild();
-                    },
+                AnimatedOpacity(
+                  opacity: _audioOnly ? 0.38 : 1,
+                  duration: const Duration(milliseconds: 160),
+                  child: IgnorePointer(
+                    ignoring: _audioOnly,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        Text('画质', style: textStyle),
+                        Builder(
+                          builder: (context) => _buildMenuAnchor<VideoQuality>(
+                            value: _quality,
+                            label: _audioOnly ? '仅音频' : _quality.shortDesc,
+                            items: VideoQuality.values,
+                            itemLabel: (e) => e.desc,
+                            onSelected: (value) {
+                              _quality = value;
+                              (context as Element).markNeedsBuild();
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Text('音质', style: textStyle),
                 Builder(
                   builder: (context) => _buildMenuAnchor<AudioQuality>(
                     value: _audioQuality,
-                    label: _audioQuality.desc,
+                    label: _audioQuality.shortDesc,
                     items: AudioQuality.values,
                     itemLabel: (e) => e.desc,
                     onSelected: (value) {
@@ -150,6 +165,22 @@ class _DownloadPanelState extends State<DownloadPanel> {
                   ),
                 ),
               ],
+            ),
+          ),
+          iconButton(
+            size: 34,
+            iconSize: 20,
+            tooltip: '只缓存音频',
+            onPressed: () {
+              setState(() {
+                _audioOnly = !_audioOnly;
+              });
+            },
+            icon: Icon(
+              _audioOnly ? MdiIcons.musicCircle : MdiIcons.musicCircleOutline,
+              color: _audioOnly
+                  ? colorScheme.primary
+                  : colorScheme.outline,
             ),
           ),
           Builder(
@@ -517,7 +548,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
             videoArc: parent,
             videoQuality: _quality,
             audioQuality: _audioQuality,
-            audioOnly: false,
+            audioOnly: _audioOnly,
             seasonInfo: widget.videoDetail?.seasonInfo(indexInSeason),
           );
           break;
@@ -528,7 +559,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
             videoArc: episode,
             videoQuality: _quality,
             audioQuality: _audioQuality,
-            audioOnly: false,
+            audioOnly: _audioOnly,
             seasonInfo: widget.videoDetail?.seasonInfo(indexInSeason),
           );
           break;
@@ -539,7 +570,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
             episode: episode,
             quality: _quality,
             audioQuality: _audioQuality,
-            audioOnly: false,
+            audioOnly: _audioOnly,
           );
           break;
       }

@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/glass_features.dart';
+import 'package:PiliPlus/common/motion/cover_hero.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
@@ -37,6 +38,7 @@ import 'package:PiliPlus/pages/danmaku/view.dart';
 import 'package:PiliPlus/pages/episode_panel/view.dart';
 import 'package:PiliPlus/pages/video/ai_conclusion/view.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
+import 'package:PiliPlus/pages/video/widgets/first_frame_cover.dart';
 import 'package:PiliPlus/pages/video/introduction/local/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/local/view.dart';
 import 'package:PiliPlus/pages/video/introduction/pgc/controller.dart';
@@ -653,10 +655,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
             GlassIconButton(
               size: 32,
               tapSize: 38,
-              iconSize: 15,
+              iconSize: 14,
               color: colorScheme.onSurface,
               onTap: videoDetailController.plPlayerController.onCloseAll,
-              icon: const Icon(FontAwesomeIcons.house),
+              icon: const OverflowBox(
+                maxWidth: 32,
+                maxHeight: 32,
+                child: Icon(FontAwesomeIcons.house),
+              ),
             ),
           ],
         ),
@@ -1193,6 +1199,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
               plPlayerController?.videoController == null
           ? const SizedBox.shrink()
           : PLVideoPlayer(
+              // transparent until the first frame, so FirstFrameCover shows
+              fill: Colors.transparent,
               plPlayerController: plPlayerController!,
               videoDetailController: videoDetailController,
               introController: introController,
@@ -1535,14 +1543,31 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     if (!videoDetailController.autoPlay) {
       return VideoCoverLayout(
         cover: Obx(
-          () => NetworkImgLayer.adaptive(
-            quality: 60,
-            type: .emote,
-            isCacheWidth: true,
-            fit: isPortrait ? .cover : .contain,
-            src: videoDetailController.cover.value,
-            placeHolder: () => Image.asset(Assets.loading),
-          ),
+          () {
+            final src = videoDetailController.cover.value;
+            final fit = isPortrait ? BoxFit.cover : BoxFit.contain;
+            return CoverHero(
+              tag: videoDetailController.args['coverHero'],
+              borderRadius: BorderRadius.zero,
+              child: NetworkImgLayer.adaptive(
+                quality: 60,
+                type: .emote,
+                isCacheWidth: true,
+                fit: fit,
+                src: src,
+                placeHolder: () => src.isNotEmpty
+                    ? NetworkImgLayer.adaptive(
+                        type: .emote,
+                        isCacheWidth: false,
+                        fadeInDuration: Duration.zero,
+                        fit: fit,
+                        src: src,
+                        placeHolder: () => Image.asset(Assets.loading),
+                      )
+                    : Image.asset(Assets.loading),
+              ),
+            );
+          },
         ),
         playIcon: const PlayIcon(),
         toolbar: Row(
@@ -1602,6 +1627,17 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         const Positioned.fill(
           child: ColoredBox(color: Colors.black, isAntiAlias: false),
         ),
+
+        // the card's cover lands here and stays until the first frame
+        if (videoDetailController.autoPlay)
+          Positioned.fill(
+            child: FirstFrameCover(
+              controller: videoDetailController.plPlayerController,
+              cover: videoDetailController.cover,
+              heroTag: videoDetailController.args['coverHero'],
+              fit: isPortrait ? BoxFit.cover : BoxFit.contain,
+            ),
+          ),
 
         plPlayer(),
 
@@ -1732,6 +1768,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         physics: !needCtr ? platformAlwaysClampingPhysics : null,
         key: const PageStorageKey(CommonIntroController),
         slivers: [
+          SliverToBoxAdapter(
+            child: Builder(
+              builder: (ctx) => SizedBox(height: RevampTopInset.of(ctx)),
+            ),
+          ),
           SliverPadding(
             padding: .only(top: 7, bottom: padding.bottom + 100),
             sliver: const LocalIntroPanel(),
@@ -1767,6 +1808,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           : null,
       physics: !needCtr ? platformAlwaysClampingPhysics : null,
       slivers: [
+        SliverToBoxAdapter(
+          child: Builder(
+            builder: (ctx) => SizedBox(height: RevampTopInset.of(ctx)),
+          ),
+        ),
         if (videoDetailController.isUgc) ...[
           UgcIntroPanel(
             key: videoIntroKey,

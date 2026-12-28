@@ -359,7 +359,7 @@ abstract final class Pref {
   static FlexSchemeVariant get schemeVariant =>
       FlexSchemeVariant.values[_setting.get(
         SettingBoxKey.schemeVariant,
-        defaultValue: FlexSchemeVariant.material3Legacy.index,
+        defaultValue: FlexSchemeVariant.vivid.index,
       )];
 
   static double get danmakuFontScaleFS => _setting.get(
@@ -759,7 +759,7 @@ abstract final class Pref {
 
   static bool get dynamicColor =>
       !Platform.isIOS &&
-      _setting.get(SettingBoxKey.dynamicColor, defaultValue: true);
+      _setting.get(SettingBoxKey.dynamicColor, defaultValue: false);
 
   static bool get enableSystemProxy =>
       _setting.get(SettingBoxKey.enableSystemProxy, defaultValue: false);

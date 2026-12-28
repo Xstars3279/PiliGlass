@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
 import 'package:PiliPlus/models/dynamics/result.dart'
     show DynamicsDataModel, ItemModulesModel;
@@ -82,9 +83,9 @@ List<SettingsModel> get dynSettings => [
 
 void _showDynDialog(BuildContext context) {
   String dynamicPeriod = Pref.dynamicPeriod.toString();
-  showDialog(
+  showGlassDialog(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => GlassAlertDialog(
       title: const Text('检查周期'),
       content: TextFormField(
         autofocus: true,

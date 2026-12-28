@@ -4,6 +4,7 @@ import 'dart:io' show Platform, File;
 import 'dart:math' show min;
 
 import 'package:PiliPlus/common/style.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/pair.dart';
 import 'package:PiliPlus/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:PiliPlus/common/widgets/scaffold/mini_scaffold.dart';
@@ -1784,9 +1785,9 @@ class VideoDetailController extends GetxController
         border: const OutlineInputBorder(),
       ),
     );
-    showDialog(
+    showGlassDialog(
       context: Get.context!,
-      builder: (context) => AlertDialog(
+      builder: (context) => GlassAlertDialog(
         constraints: Style.dialogFixedConstraints,
         title: const Text('播放地址'),
         content: Column(

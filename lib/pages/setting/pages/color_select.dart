@@ -6,6 +6,7 @@ import 'package:PiliPlus/common/skeleton/video_card_v.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/animated_height.dart';
 import 'package:PiliPlus/common/widgets/color_palette.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/main.dart' show MyApp;
 import 'package:PiliPlus/models/common/home_tab_type.dart';
@@ -105,7 +106,7 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
         ...revampGroupRows(context, [
           ListTile(
             onTap: () async {
-              final result = await showDialog<ThemeType>(
+              final result = await showGlassDialog<ThemeType>(
                 context: context,
                 builder: (context) => SelectDialog<ThemeType>(
                   title: '主题模式',
@@ -137,10 +138,10 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               leading: const Icon(Icons.palette_outlined),
               title: const Text('调色板风格'),
               value: () =>
-                  (_dynamicSchemeVariant, _dynamicSchemeVariant.variantName),
+                  (_dynamicSchemeVariant, _dynamicSchemeVariant.labelZh),
               itemBuilder: (_) => FlexSchemeVariant.values
                   .map(
-                    (e) => PopupMenuItem(value: e, child: Text(e.variantName)),
+                    (e) => PopupMenuItem(value: e, child: Text(e.labelZh)),
                   )
                   .toList(),
               onSelected: (value, setState) {
@@ -198,12 +199,12 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               return GestureDetector(
                 behavior: .opaque,
                 onTap: () {
-                  showDialog(
+                  showGlassDialog(
                     context: context,
-                    builder: (context) => AlertDialog(
+                    builder: (context) => GlassAlertDialog(
                       clipBehavior: .hardEdge,
                       contentPadding: const .symmetric(vertical: 16),
-                      title: const Text('Color Picker'),
+                      title: const Text('自定义颜色'),
                       content: SlideColorPicker(
                         color: color,
                         onChanged: (Color? color) {

@@ -14,6 +14,7 @@ import 'package:PiliPlus/common/widgets/emote_tooltip_builder.dart';
 import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/image_grid/image_grid_view.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
 import 'package:PiliPlus/common/widgets/text_ellipsis/text_ellipsis.dart';
 import 'package:PiliPlus/common/widgets/text_more/text_more.dart';
@@ -1425,11 +1426,11 @@ class ReplyItemGrpc extends StatelessWidget {
           ListTile(
             onTap: () async {
               Get.back();
-              bool? isDelete = await showDialog<bool>(
+              bool? isDelete = await showGlassDialog<bool>(
                 context: context,
                 builder: (context) {
                   final colorScheme = ColorScheme.of(context);
-                  return AlertDialog(
+                  return GlassAlertDialog(
                     title: const Text('删除评论'),
                     content: Text.rich(
                       TextSpan(

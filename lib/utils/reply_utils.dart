@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/selection_text.dart';
 import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -98,7 +99,7 @@ abstract final class ReplyUtils {
       await Future.pause(const Duration(seconds: 8));
     }
     void showReplyCheckResult(String message, {bool isBan = false}) {
-      showDialog(
+      showGlassDialog(
         context: Get.context!,
         barrierDismissible: isManual,
         builder: (context) {
@@ -138,7 +139,7 @@ abstract final class ReplyUtils {
                 ),
               ),
           ];
-          return AlertDialog(
+          return GlassAlertDialog(
             title: Text.rich(
               TextSpan(
                 children: [

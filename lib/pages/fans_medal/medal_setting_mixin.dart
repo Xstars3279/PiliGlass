@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/models_new/live/live_config_plugs/data.dart';
 import 'package:PiliPlus/pages/fans_medal/controller.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -13,7 +14,7 @@ mixin MedalSettingMixin<T extends StatefulWidget> on State<T> {
       if (!res || !mounted) return;
     }
     final config = medalController.config!;
-    showDialog(
+    showGlassDialog(
       context: context,
       builder: (context) {
         void onChanged(String key, bool value) => medalController
@@ -24,7 +25,7 @@ mixin MedalSettingMixin<T extends StatefulWidget> on State<T> {
               }
             });
 
-        final child = SimpleDialog(
+        final child = GlassSimpleDialog(
           clipBehavior: .hardEdge,
           title: const Text('展示设置'),
           children: [

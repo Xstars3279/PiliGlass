@@ -199,6 +199,10 @@ extension _VideoRevamp on _VideoDetailPageVState {
     );
     final tabView = tabViewBuilder();
     final showFloating = tabs.length > 1 || tabs.contains('评论');
+    final wrappedTabView = RevampTopInset(
+      inset: showFloating ? 44 : 0,
+      child: RepaintBoundary(child: tabView),
+    );
     return Column(
       children: [
         if (showDanmakuBar) _danmakuBar(),
@@ -207,7 +211,7 @@ extension _VideoRevamp on _VideoDetailPageVState {
               ? BackdropGroup(
                   child: Stack(
                     children: [
-                      RepaintBoundary(child: tabView),
+                      wrappedTabView,
                       Positioned(
                         top: 0,
                         left: 16,
@@ -220,7 +224,7 @@ extension _VideoRevamp on _VideoDetailPageVState {
                     ],
                   ),
                 )
-              : RepaintBoundary(child: tabView),
+              : wrappedTabView,
         ),
       ],
     );

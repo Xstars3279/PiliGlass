@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/ui_tokens.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/pages/setting/pages/ai_subtitle_page.dart';
 import 'package:PiliPlus/pages/setting/pages/glass_features.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -170,8 +171,10 @@ class _SettingPageState extends State<SettingPage> {
 
   Widget _revampList() {
     final colorScheme = theme.colorScheme;
-    final titleStyle = UiType.body.copyWith(color: colorScheme.onSurface);
-    final subTitleStyle = UiType.caption.copyWith(
+    final titleStyle = UiType.settingTitle.copyWith(
+      color: colorScheme.onSurface,
+    );
+    final subTitleStyle = UiType.settingSubtitle.copyWith(
       color: colorScheme.onSurfaceVariant,
     );
     final chevron = Icon(
@@ -181,7 +184,7 @@ class _SettingPageState extends State<SettingPage> {
     );
     _SettingsModel item(SettingType type) =>
         _items.firstWhere((e) => e.type == type);
-    Widget tile(SettingType type, {bool showSubtitle = true}) {
+    Widget tile(SettingType type, {bool showSubtitle = false}) {
       final model = item(type);
       return ListTile(
         // on a wide screen, the one shown on the right, in the tabs' pill
@@ -230,7 +233,14 @@ class _SettingPageState extends State<SettingPage> {
         crossAxisAlignment: .start,
         children: [
           RevampGroupLabel(label),
-          RevampGroup(child: Column(children: revampDivided(types.map(tile)))),
+          RevampGroup(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: RevampSeparatedColumn(
+                children: types.map(tile).toList(),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -527,7 +537,7 @@ class _SettingPageState extends State<SettingPage> {
   }
 
   Future<void> _logoutDialog(BuildContext context) async {
-    final result = await showDialog<Set<LoginAccount>>(
+    final result = await showGlassDialog<Set<LoginAccount>>(
       context: context,
       builder: (context) => MultiSelectDialog<LoginAccount>(
         title: '选择要登出的账号uid',
@@ -539,10 +549,10 @@ class _SettingPageState extends State<SettingPage> {
     );
     if (!context.mounted || result == null || result.isEmpty) return;
 
-    showDialog(
+    showGlassDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return GlassAlertDialog(
           title: const Text('提示'),
           content: Text(
             "确认要退出以下账号登录吗\n\n${result.map((i) => i.mid).join('\n')}",

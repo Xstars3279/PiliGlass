@@ -55,10 +55,16 @@ object Mp4Exporter {
                     "muxToMp4" -> {
                         val videoPath = call.argument<String>("videoPath")
                         val audioPath = call.argument<String>("audioPath")
-                        val fileName = call.argument<String>("fileName") ?: "video.mp4"
+                        val audioOnly = call.argument<Boolean>("audioOnly") ?: false
+                        val fileName = call.argument<String>("fileName")
+                            ?: if (audioOnly) "audio.m4a" else "video.mp4"
                         val treeUriStr = call.argument<String>("treeUri")
-                        if (videoPath == null) {
+                        if (!audioOnly && videoPath == null) {
                             result.error("args", "Missing videoPath", null)
+                            return@setMethodCallHandler
+                        }
+                        if (audioOnly && audioPath == null) {
+                            result.error("args", "Missing audioPath", null)
                             return@setMethodCallHandler
                         }
                         Thread {
@@ -67,6 +73,7 @@ object Mp4Exporter {
                                     activity = activity,
                                     videoPath = videoPath,
                                     audioPath = audioPath,
+                                    audioOnly = audioOnly,
                                     fileName = fileName,
                                     treeUriStr = treeUriStr
                                 )
@@ -86,13 +93,18 @@ object Mp4Exporter {
                     "openVideo" -> {
                         val uriStr = call.argument<String>("uri")
                         val pathStr = call.argument<String>("path")
+                        val audioOnly = call.argument<Boolean>("audioOnly") ?: false
                         try {
-                            openExportedVideo(activity, uriStr, pathStr)
+                            openExportedVideo(activity, uriStr, pathStr, audioOnly)
                             result.success(true)
                         } catch (e: FileMissingException) {
                             result.error("not_found", e.message, null)
                         } catch (e: android.content.ActivityNotFoundException) {
-                            result.error("no_app", "未找到可用于播放视频的外部应用", null)
+                            result.error(
+                                "no_app",
+                                if (audioOnly) "未找到可用于播放音频的外部应用" else "未找到可用于播放视频的外部应用",
+                                null
+                            )
                         } catch (e: Exception) {
                             result.error("open_failed", e.message ?: e.javaClass.simpleName, null)
                         }
@@ -164,18 +176,21 @@ object Mp4Exporter {
 
     private fun exportMp4(
         activity: Activity,
-        videoPath: String,
+        videoPath: String?,
         audioPath: String?,
+        audioOnly: Boolean,
         fileName: String,
         treeUriStr: String?
     ): Map<String, String> {
-        val safeName = ensureMp4Name(fileName)
+        val ext = if (audioOnly) ".m4a" else ".mp4"
+        val mimeType = if (audioOnly) "audio/mp4" else "video/mp4"
+        val safeName = ensureExtName(fileName, ext, if (audioOnly) "PiliGlass_audio" else "PiliGlass_video")
         var tempMuxFile: File? = null
-        val sourceMp4: File = if (audioPath == null && videoPath.endsWith(".mp4", ignoreCase = true)) {
+        val sourceFile: File = if (!audioOnly && audioPath == null && videoPath != null && videoPath.endsWith(".mp4", ignoreCase = true)) {
             File(videoPath)
         } else {
-            tempMuxFile = File.createTempFile("piliglass_mux_", ".mp4", activity.cacheDir)
-            muxStreams(videoPath, audioPath, tempMuxFile)
+            tempMuxFile = File.createTempFile("piliglass_mux_", ext, activity.cacheDir)
+            muxStreams(videoPath, audioPath, audioOnly, tempMuxFile)
             tempMuxFile
         }
 
@@ -189,12 +204,12 @@ object Mp4Exporter {
                 val destUri = DocumentsContract.createDocument(
                     activity.contentResolver,
                     parentDocUri,
-                    "video/mp4",
+                    mimeType,
                     safeName
                 ) ?: throw IllegalStateException("无法在所选目录创建文件")
 
                 activity.contentResolver.openOutputStream(destUri)?.use { out ->
-                    FileInputStream(sourceMp4).use { input -> input.copyTo(out, 65536) }
+                    FileInputStream(sourceFile).use { input -> input.copyTo(out, 65536) }
                 } ?: throw IllegalStateException("无法写入目标文件")
 
                 val label = extractDisplayLabel(treeUri)
@@ -205,45 +220,77 @@ object Mp4Exporter {
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val values = ContentValues().apply {
-                    put(MediaStore.Video.Media.DISPLAY_NAME, safeName)
-                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                    put(
-                        MediaStore.Video.Media.RELATIVE_PATH,
-                        "${Environment.DIRECTORY_MOVIES}/PiliGlass"
-                    )
-                    put(MediaStore.Video.Media.IS_PENDING, 1)
-                }
                 val resolver = activity.contentResolver
-                val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                val itemUri = resolver.insert(collection, values)
-                    ?: throw IllegalStateException("无法写入系统视频媒体库")
-                try {
-                    resolver.openOutputStream(itemUri)?.use { out ->
-                        FileInputStream(sourceMp4).use { input -> input.copyTo(out, 65536) }
-                    } ?: throw IllegalStateException("无法打开媒体库输出流")
-                    values.clear()
-                    values.put(MediaStore.Video.Media.IS_PENDING, 0)
-                    resolver.update(itemUri, values, null, null)
-                } catch (e: Exception) {
-                    resolver.delete(itemUri, null, null)
-                    throw e
+                val itemUri: Uri
+                val displayDir: String
+                if (audioOnly) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Audio.Media.DISPLAY_NAME, safeName)
+                        put(MediaStore.Audio.Media.MIME_TYPE, mimeType)
+                        put(
+                            MediaStore.Audio.Media.RELATIVE_PATH,
+                            "${Environment.DIRECTORY_MUSIC}/PiliGlass"
+                        )
+                        put(MediaStore.Audio.Media.IS_PENDING, 1)
+                    }
+                    val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                    itemUri = resolver.insert(collection, values)
+                        ?: throw IllegalStateException("无法写入系统音频媒体库")
+                    try {
+                        resolver.openOutputStream(itemUri)?.use { out ->
+                            FileInputStream(sourceFile).use { input -> input.copyTo(out, 65536) }
+                        } ?: throw IllegalStateException("无法打开媒体库输出流")
+                        values.clear()
+                        values.put(MediaStore.Audio.Media.IS_PENDING, 0)
+                        resolver.update(itemUri, values, null, null)
+                    } catch (e: Exception) {
+                        resolver.delete(itemUri, null, null)
+                        throw e
+                    }
+                    displayDir = "Music/PiliGlass"
+                } else {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Video.Media.DISPLAY_NAME, safeName)
+                        put(MediaStore.Video.Media.MIME_TYPE, mimeType)
+                        put(
+                            MediaStore.Video.Media.RELATIVE_PATH,
+                            "${Environment.DIRECTORY_MOVIES}/PiliGlass"
+                        )
+                        put(MediaStore.Video.Media.IS_PENDING, 1)
+                    }
+                    val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                    itemUri = resolver.insert(collection, values)
+                        ?: throw IllegalStateException("无法写入系统视频媒体库")
+                    try {
+                        resolver.openOutputStream(itemUri)?.use { out ->
+                            FileInputStream(sourceFile).use { input -> input.copyTo(out, 65536) }
+                        } ?: throw IllegalStateException("无法打开媒体库输出流")
+                        values.clear()
+                        values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                        resolver.update(itemUri, values, null, null)
+                    } catch (e: Exception) {
+                        resolver.delete(itemUri, null, null)
+                        throw e
+                    }
+                    displayDir = "Movies/PiliGlass"
                 }
                 return mapOf(
-                    "displayPath" to "Movies/PiliGlass/$safeName",
+                    "displayPath" to "$displayDir/$safeName",
                     "uri" to itemUri.toString()
                 )
             }
 
             @Suppress("DEPRECATION")
-            val moviesDir = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES),
+            val targetDir = File(
+                Environment.getExternalStoragePublicDirectory(
+                    if (audioOnly) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES
+                ),
                 "PiliGlass"
             )
-            if (!moviesDir.exists()) moviesDir.mkdirs()
-            val outFile = uniqueFile(moviesDir, safeName)
-            sourceMp4.copyTo(outFile, overwrite = false)
-            MediaScannerConnection.scanFile(activity, arrayOf(outFile.absolutePath), arrayOf("video/mp4"), null)
+            if (!targetDir.exists()) targetDir.mkdirs()
+            val outFile = uniqueFile(targetDir, safeName, ext)
+            sourceFile.copyTo(outFile, overwrite = false)
+            MediaScannerConnection.scanFile(activity, arrayOf(outFile.absolutePath), arrayOf(mimeType), null)
             return mapOf(
                 "displayPath" to outFile.absolutePath,
                 "uri" to Uri.fromFile(outFile).toString()
@@ -253,16 +300,20 @@ object Mp4Exporter {
         }
     }
 
-    private fun muxStreams(videoPath: String, audioPath: String?, outFile: File) {
-        val videoExtractor = MediaExtractor()
+    private fun muxStreams(videoPath: String?, audioPath: String?, audioOnly: Boolean, outFile: File) {
+        val videoExtractor = if (!audioOnly && videoPath != null) MediaExtractor() else null
         val audioExtractor = if (audioPath != null) MediaExtractor() else null
         var muxer: MediaMuxer? = null
         try {
-            videoExtractor.setDataSource(videoPath)
-            val videoSrcTrack = findTrack(videoExtractor, "video/")
-                ?: throw IllegalStateException("未找到视频轨道")
-            videoExtractor.selectTrack(videoSrcTrack)
-            val videoFormat = videoExtractor.getTrackFormat(videoSrcTrack)
+            var videoSrcTrack = -1
+            var videoFormat: MediaFormat? = null
+            if (videoExtractor != null && videoPath != null) {
+                videoExtractor.setDataSource(videoPath)
+                videoSrcTrack = findTrack(videoExtractor, "video/")
+                    ?: throw IllegalStateException("未找到视频轨道")
+                videoExtractor.selectTrack(videoSrcTrack)
+                videoFormat = videoExtractor.getTrackFormat(videoSrcTrack)
+            }
 
             var audioSrcTrack = -1
             var audioFormat: MediaFormat? = null
@@ -274,26 +325,31 @@ object Mp4Exporter {
                     audioFormat = audioExtractor.getTrackFormat(audioSrcTrack)
                 }
             }
+            if (audioOnly && audioFormat == null) {
+                throw IllegalStateException("未找到音频轨道")
+            }
 
             muxer = MediaMuxer(outFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            val videoMuxTrack = muxer.addTrack(videoFormat)
+            val videoMuxTrack = if (videoFormat != null) muxer.addTrack(videoFormat) else -1
             val audioMuxTrack = if (audioFormat != null) {
                 try {
                     muxer.addTrack(audioFormat)
                 } catch (e: Exception) {
                     val mime = audioFormat.getString(MediaFormat.KEY_MIME) ?: "unknown"
-                    throw IllegalStateException("音频格式不支持 MP4 封装 ($mime): ${e.message}")
+                    throw IllegalStateException("音频格式不支持 MP4/M4A 封装 ($mime): ${e.message}")
                 }
             } else -1
 
-            val maxVideoBuf = getMaxInputSize(videoFormat)
+            val maxVideoBuf = if (videoFormat != null) getMaxInputSize(videoFormat) else 0
             val maxAudioBuf = if (audioFormat != null) getMaxInputSize(audioFormat) else 0
             val buffer = ByteBuffer.allocateDirect(max(maxVideoBuf, max(maxAudioBuf, 512 * 1024)))
             val info = MediaCodec.BufferInfo()
 
             muxer.start()
 
-            copySamples(videoExtractor, muxer, videoMuxTrack, buffer, info)
+            if (videoExtractor != null && videoMuxTrack >= 0) {
+                copySamples(videoExtractor, muxer, videoMuxTrack, buffer, info)
+            }
             if (audioExtractor != null && audioMuxTrack >= 0) {
                 copySamples(audioExtractor, muxer, audioMuxTrack, buffer, info)
             }
@@ -304,7 +360,7 @@ object Mp4Exporter {
                 muxer?.release()
             } catch (_: Exception) {}
             try {
-                videoExtractor.release()
+                videoExtractor?.release()
             } catch (_: Exception) {}
             try {
                 audioExtractor?.release()
@@ -349,22 +405,22 @@ object Mp4Exporter {
         }
     }
 
-    private fun ensureMp4Name(raw: String): String {
+    private fun ensureExtName(raw: String, ext: String, fallback: String): String {
         val cleaned = raw
             .replace(Regex("""[\\/:*?"<>|\r\n\t]"""), "_")
             .trim()
-            .ifEmpty { "PiliGlass_video" }
+            .ifEmpty { fallback }
         val truncated = if (cleaned.length > 96) cleaned.substring(0, 96) else cleaned
-        return if (truncated.endsWith(".mp4", ignoreCase = true)) truncated else "$truncated.mp4"
+        return if (truncated.endsWith(ext, ignoreCase = true)) truncated else "$truncated$ext"
     }
 
-    private fun uniqueFile(dir: File, name: String): File {
+    private fun uniqueFile(dir: File, name: String, ext: String): File {
         var candidate = File(dir, name)
         if (!candidate.exists()) return candidate
-        val stem = name.removeSuffix(".mp4")
+        val stem = name.removeSuffix(ext)
         var idx = 1
         while (candidate.exists()) {
-            candidate = File(dir, "${stem}_$idx.mp4")
+            candidate = File(dir, "${stem}_$idx$ext")
             idx++
         }
         return candidate
@@ -375,29 +431,33 @@ object Mp4Exporter {
     private fun openExportedVideo(
         activity: Activity,
         uriStr: String?,
-        pathStr: String?
+        pathStr: String?,
+        audioOnly: Boolean = false
     ) {
-        val targetUri = resolvePlayableUri(activity, uriStr, pathStr)
-            ?: throw FileMissingException("本地视频文件不存在或已被移动/删除")
+        val isAudio = audioOnly ||
+            (pathStr?.endsWith(".m4a", ignoreCase = true) == true) ||
+            (uriStr?.endsWith(".m4a", ignoreCase = true) == true)
+        val targetUri = resolvePlayableUri(activity, uriStr, pathStr, isAudio)
+            ?: throw FileMissingException(if (isAudio) "本地音频文件不存在或已被移动/删除" else "本地视频文件不存在或已被移动/删除")
 
         if (targetUri.scheme == "content") {
             try {
                 activity.contentResolver.openAssetFileDescriptor(targetUri, "r")?.close()
-                    ?: throw FileMissingException("本地视频文件不存在")
+                    ?: throw FileMissingException("本地文件不存在")
             } catch (e: FileMissingException) {
                 throw e
             } catch (_: Exception) {
-                throw FileMissingException("本地视频文件不存在或已被移动/删除")
+                throw FileMissingException("本地文件不存在或已被移动/删除")
             }
         } else if (targetUri.scheme == "file") {
             val file = targetUri.path?.let { File(it) }
             if (file == null || !file.exists()) {
-                throw FileMissingException("本地视频文件不存在")
+                throw FileMissingException("本地文件不存在")
             }
         }
 
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(targetUri, "video/mp4")
+            setDataAndType(targetUri, if (isAudio) "audio/mp4" else "video/mp4")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         activity.startActivity(intent)
@@ -406,30 +466,35 @@ object Mp4Exporter {
     private fun resolvePlayableUri(
         activity: Activity,
         uriStr: String?,
-        pathStr: String?
+        pathStr: String?,
+        isAudio: Boolean = false
     ): Uri? {
         if (!uriStr.isNullOrEmpty()) {
             val parsed = Uri.parse(uriStr)
             if (parsed.scheme == "content") return parsed
             val filePath = if (parsed.scheme == "file") parsed.path else uriStr
             if (!filePath.isNullOrEmpty()) {
-                queryMediaStoreUri(activity, filePath)?.let { return it }
+                queryMediaStoreUri(activity, filePath, isAudio)?.let { return it }
                 val f = File(filePath)
                 if (f.exists()) return Uri.fromFile(f)
             }
         }
         if (!pathStr.isNullOrEmpty() && pathStr.startsWith("/")) {
-            queryMediaStoreUri(activity, pathStr)?.let { return it }
+            queryMediaStoreUri(activity, pathStr, isAudio)?.let { return it }
             val f = File(pathStr)
             if (f.exists()) return Uri.fromFile(f)
         }
         return null
     }
 
-    private fun queryMediaStoreUri(activity: Activity, filePath: String): Uri? {
-        val collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-        val projection = arrayOf(MediaStore.Video.Media._ID)
-        val selection = "${MediaStore.Video.Media.DATA}=?"
+    private fun queryMediaStoreUri(activity: Activity, filePath: String, isAudio: Boolean): Uri? {
+        val collection = if (isAudio) {
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        } else {
+            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        }
+        val projection = arrayOf(MediaStore.MediaColumns._ID)
+        val selection = "${MediaStore.MediaColumns.DATA}=?"
         activity.contentResolver.query(collection, projection, selection, arrayOf(filePath), null)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val id = cursor.getLong(0)

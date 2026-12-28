@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 /// Installed through `tool/patches/getx_custom_transition.patch`, which lets
 /// every GetX route build its transition here.
 abstract final class PiliPageTransition {
-  static const duration = Duration(milliseconds: 450);
+  static const duration = Duration(milliseconds: 380);
 
   /// Routes that fade in over the page below, which stays where it is.
   /// The search page continues the dock's morph in place, so it must not
@@ -98,8 +98,8 @@ class _FadeIn extends StatefulWidget {
 class _FadeInState extends State<_FadeIn> {
   late final _opacity = CurvedAnimation(
     parent: widget.animation,
-    curve: const Interval(0, 0.5, curve: Curves.easeOut),
-    reverseCurve: const Interval(0.5, 1, curve: Curves.easeIn),
+    curve: const Interval(0, 0.65, curve: Curves.easeOutCubic),
+    reverseCurve: const Interval(0.35, 1, curve: Curves.easeInCubic),
   );
 
   @override

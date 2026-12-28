@@ -43,21 +43,41 @@ abstract final class Springs {
     duration: const Duration(milliseconds: 420),
     bounce: 0.28,
   );
+
+  /// dialogs settling in from a slight overshoot, matching prism_ui's alert
+  static final alert = SpringDescription.withDurationAndBounce(
+    duration: const Duration(milliseconds: 275),
+  );
+
+  static const alertDuration = Duration(milliseconds: 404);
+  static final alertCurve = SpringCurve(alert, alertDuration);
+  static final sheetCurve = SpringCurve(
+    sheet,
+    const Duration(milliseconds: 420),
+  );
+  static final bouncyCurve = SpringCurve(
+    bouncy,
+    const Duration(milliseconds: 460),
+  );
 }
 
 /// A spring as a [Curve], for animations that only take a curve, such as
 /// the route of a modal sheet. [duration] is how long the animation runs,
-/// long enough for [spring] to settle.
+/// easing out any residual so the curve ends cleanly at 1.
 class SpringCurve extends Curve {
-  const SpringCurve(this.spring, this.duration);
+  SpringCurve(this.spring, this.duration)
+    : _seconds = duration.inMicroseconds / Duration.microsecondsPerSecond,
+      _simulation = SpringSimulation(spring, 0, 1, 0);
 
   final SpringDescription spring;
   final Duration duration;
+  final double _seconds;
+  final SpringSimulation _simulation;
+  late final double _residual = 1 - _simulation.x(_seconds);
 
   @override
-  double transformInternal(double t) => SpringSimulation(spring, 0, 1, 0).x(
-    t * duration.inMicroseconds / Duration.microsecondsPerSecond,
-  );
+  double transformInternal(double t) =>
+      _simulation.x(t * _seconds) + _residual * t;
 }
 
 /// A value that follows a target with a spring, stepping the spring once per

@@ -2,6 +2,7 @@ import 'dart:convert' show jsonEncode;
 
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/modal_bottom_sheet_layout.dart';
 import 'package:PiliPlus/common/widgets/selection_text.dart';
 import 'package:PiliPlus/grpc/bilibili/im/type.pbenum.dart';
@@ -166,9 +167,9 @@ abstract final class RequestUtils {
       if (context.mounted) {
         bool isSpecialFollowed = followStatus!.special == 1;
         String text = isSpecialFollowed ? '移除特别关注' : '加入特别关注';
-        showDialog(
+        showGlassDialog(
           context: context,
-          builder: (context) => SimpleDialog(
+          builder: (context) => GlassSimpleDialog(
             clipBehavior: Clip.hardEdge,
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
             children: [
@@ -327,7 +328,7 @@ abstract final class RequestUtils {
             clearCookie: true,
           );
           final isSuccess = res.isSuccess;
-          showDialog(
+          showGlassDialog(
             context: Get.context!,
             barrierDismissible: isManual,
             builder: (context) {
@@ -358,7 +359,7 @@ abstract final class RequestUtils {
                     ),
                   ),
               ];
-              return AlertDialog(
+              return GlassAlertDialog(
                 title: Text.rich(
                   TextSpan(
                     children: [
@@ -442,10 +443,10 @@ abstract final class RequestUtils {
         final list = response.list;
         if (list == null || list.isEmpty) return;
         int? checkedId;
-        showDialog(
+        showGlassDialog(
           context: context,
           builder: (context) {
-            return AlertDialog(
+            return GlassAlertDialog(
               title: Text('${isCopy ? '复制' : '移动'}到'),
               contentPadding: const EdgeInsets.only(top: 5),
               content: SingleChildScrollView(
@@ -606,9 +607,9 @@ abstract final class RequestUtils {
     final res = await UserHttp.getUserRealName(mid);
     if (res case Success(:final response)) {
       final show = !response.name.isNullOrEmpty;
-      showDialog(
+      showGlassDialog(
         context: Get.context!,
-        builder: (context) => AlertDialog(
+        builder: (context) => GlassAlertDialog(
           title: SelectionText(
             show ? response.name! : response.rejectPage?.title ?? '',
           ),

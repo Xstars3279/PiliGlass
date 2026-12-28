@@ -17,15 +17,17 @@ class FirstFrameCover extends StatefulWidget {
     required this.controller,
     required this.cover,
     required this.heroTag,
-    required this.width,
-    required this.height,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
   });
 
   final PlPlayerController controller;
   final RxString cover;
   final Object? heroTag;
-  final double width;
-  final double height;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
 
   @override
   State<FirstFrameCover> createState() => _FirstFrameCoverState();
@@ -51,6 +53,9 @@ class _FirstFrameCoverState extends State<FirstFrameCover> {
       // dataStatus changes when the video controller is created
       final failed = widget.controller.dataStatus.value == DataStatus.error;
       _watch(widget.controller.videoController);
+      final src = widget.cover.value;
+      final width = widget.width;
+      final height = widget.height;
       return IgnorePointer(
         child: AnimatedOpacity(
           opacity: _frameShown || failed ? 0 : 1,
@@ -58,12 +63,24 @@ class _FirstFrameCoverState extends State<FirstFrameCover> {
           child: CoverHero(
             tag: widget.heroTag,
             borderRadius: BorderRadius.zero,
-            child: NetworkImgLayer(
-              src: widget.cover.value,
-              width: widget.width,
-              height: widget.height,
-              borderRadius: BorderRadius.zero,
-            ),
+            child: width != null && height != null
+                ? NetworkImgLayer(
+                    src: src,
+                    width: width,
+                    height: height,
+                    borderRadius: BorderRadius.zero,
+                    fit: widget.fit,
+                    placeHolder: () => const SizedBox.shrink(),
+                  )
+                : NetworkImgLayer.adaptive(
+                    type: .emote,
+                    isCacheWidth: true,
+                    fadeInDuration: Duration.zero,
+                    borderRadius: BorderRadius.zero,
+                    fit: widget.fit,
+                    src: src,
+                    placeHolder: () => const SizedBox.shrink(),
+                  ),
           ),
         ),
       );

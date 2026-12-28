@@ -54,10 +54,16 @@ const _kPressedScaleX = 78 / 56;
 // dock: the bar and the search button side by side
 const _kDockGap = UiSpace.s8;
 const _kDockEdge = 16.0;
-// shape changes of the dock overshoot a little
-final _dockSpring = _spring(0.75, 320);
-// growing back from a circle overshoots more, so the bar pops out
-final _expandSpring = _spring(0.55, 260);
+// prism_ui NavigationDock springs: smooth settle when collapsing, gentle bounce
+// when expanding back out of the circle.
+final _dockSpring = SpringDescription.withDurationAndBounce(
+  duration: const Duration(milliseconds: 420),
+  bounce: 0.16,
+);
+final _expandSpring = SpringDescription.withDurationAndBounce(
+  duration: const Duration(milliseconds: 480),
+  bounce: 0.28,
+);
 
 class LiquidGlassNavigationDestination {
   const LiquidGlassNavigationDestination({

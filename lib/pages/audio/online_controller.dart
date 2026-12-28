@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/grpc/audio.dart';
 import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
     show
@@ -336,9 +337,9 @@ class OnlineAudioController extends GetxController
       : '${HttpString.baseUrl}/audio/au$oid';
 
   void actionShareVideo(BuildContext context) {
-    showDialog(
+    showGlassDialog(
       context: context,
-      builder: (_) => SimpleDialog(
+      builder: (_) => GlassSimpleDialog(
         clipBehavior: .hardEdge,
         contentPadding: const .symmetric(vertical: 12),
         children: [

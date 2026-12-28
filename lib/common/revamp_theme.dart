@@ -1,5 +1,3 @@
-import 'package:PiliPlus/common/glass_features.dart';
-import 'package:PiliPlus/common/motion/springs.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:material_ui/material_ui.dart' hide Springs;
@@ -96,7 +94,7 @@ abstract final class RevampTheme {
         backgroundColor: UiGlass.dialog(colorScheme),
         elevation: 6,
         shadowColor: shadow,
-        shape: Revamp.rounded(Revamp.sheetRadius, side: rim),
+        shape: Revamp.rounded(UiRadius.alert, side: rim),
         titleTextStyle: theme.dialogTheme.titleTextStyle?.merge(UiType.title),
         contentTextStyle: UiType.caption.copyWith(
           color: colorScheme.onSurfaceVariant,
@@ -135,21 +133,22 @@ abstract final class RevampTheme {
       appBarTheme: theme.appBarTheme.copyWith(
         titleTextStyle: theme.appBarTheme.titleTextStyle?.merge(UiType.title),
       ),
-      // a row: its title as the body, the line under it as a caption, the
-      // icon 12 from the text
+      // a row: prism_ui ListRow rhythm (minHeight 56, 16dp title/icon gap)
       listTileTheme: theme.listTileTheme.copyWith(
-        titleTextStyle: type.bodyLarge!.copyWith(color: colorScheme.onSurface),
-        subtitleTextStyle: type.bodySmall!.copyWith(
+        titleTextStyle: UiType.settingTitle.copyWith(
+          color: colorScheme.onSurface,
+        ),
+        subtitleTextStyle: UiType.settingSubtitle.copyWith(
           color: colorScheme.onSurfaceVariant,
         ),
-        horizontalTitleGap: UiSpace.iconText,
+        horizontalTitleGap: UiSpace.s16,
         minLeadingWidth: 24,
         minTileHeight: 56,
-        minVerticalPadding: UiSpace.s12,
+        minVerticalPadding: 10,
         contentPadding: const EdgeInsets.symmetric(horizontal: UiSpace.card),
       ),
       dividerTheme: theme.dividerTheme.copyWith(
-        color: colorScheme.outlineVariant,
+        color: RevampRowDivider.colorOf(colorScheme),
       ),
     );
   }

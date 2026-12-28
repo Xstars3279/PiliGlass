@@ -1,3 +1,4 @@
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/models_new/live/live_fans_medal/item.dart';
 import 'package:PiliPlus/pages/common/publish/publish_route.dart';
@@ -64,11 +65,11 @@ mixin LiveMedalMixin<T extends StatefulWidget>
     switch (medalController.loadingState.rawValue) {
       case Success(:final response):
         if (response != null && response.isNotEmpty) {
-          showDialog(
+          showGlassDialog(
             context: context,
             builder: (context) => Theme(
               data: ThemeUtils.darkTheme,
-              child: AlertDialog(
+              child: GlassAlertDialog(
                 contentPadding: const .symmetric(vertical: 10),
                 constraints: const BoxConstraints(
                   minWidth: 380,

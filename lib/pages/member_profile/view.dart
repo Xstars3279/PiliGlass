@@ -3,6 +3,7 @@ import 'dart:io' show File;
 
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
@@ -177,7 +178,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 _item(
                   title: '性别',
                   text: _sex(response.sex!),
-                  onTap: () => showDialog(
+                  onTap: () => showGlassDialog(
                     context: context,
                     builder: (context_) => _sexDialog(response.sex!),
                   ),
@@ -246,7 +247,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget _sexDialog(int current) {
-    return SimpleDialog(
+    return GlassSimpleDialog(
       clipBehavior: Clip.hardEdge,
       contentPadding: const EdgeInsets.symmetric(vertical: 12),
       children: [
@@ -287,11 +288,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }) {
     _textController.text = text;
     final lines = type == ProfileType.uname ? 1 : 4;
-    showDialog(
+    showGlassDialog(
       context: context,
       builder: (BuildContext context) {
         final theme = Theme.of(context);
-        return AlertDialog(
+        return GlassAlertDialog(
           title: Text('修改$title'),
           content: TextField(
             controller: _textController,

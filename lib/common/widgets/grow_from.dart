@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_box.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,7 +119,7 @@ Future<T?> showGrowingSheet<T>({
 }
 
 /// Shows a dialog card that grows out of [from] (when [Revamp.enabled] and
-/// [from] is non-null), falling back to [showDialog] otherwise.
+/// [from] is non-null), falling back to [showGlassDialog] otherwise.
 Future<T?> showGrowingDialog<T>({
   required BuildContext context,
   Rect? from,
@@ -130,7 +131,7 @@ Future<T?> showGrowingDialog<T>({
   bool useRootNavigator = true,
 }) {
   if (!Revamp.enabled || from == null) {
-    return showDialog<T>(
+    return showGlassDialog<T>(
       context: context,
       barrierDismissible: barrierDismissible,
       useSafeArea: useSafeArea,

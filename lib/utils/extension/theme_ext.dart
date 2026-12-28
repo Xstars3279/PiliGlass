@@ -51,3 +51,29 @@ extension BrightnessExt on Brightness {
 
   bool get isDark => this == Brightness.dark;
 }
+
+extension FlexSchemeVariantExt on FlexSchemeVariant {
+  String get labelZh => switch (this) {
+    .tonalSpot => '色调点（默认）',
+    .fidelity => '高保真',
+    .monochrome => '单色极简',
+    .neutral => '中性灰',
+    .vibrant => '鲜明活力',
+    .expressive => '表现力',
+    .content => '内容取色',
+    .rainbow => '彩虹',
+    .fruitSalad => '水果沙拉',
+    .material => '谷歌 MD3',
+    .material3Legacy => '旧版谷歌 MD3',
+    .soft => '柔和',
+    .vivid => '鲜艳',
+    .vividSurfaces => '鲜艳表面',
+    .highContrast => '高对比度',
+    .ultraContrast => '超高对比度',
+    .jolly => '明快活泼',
+    .vividBackground => '鲜艳背景',
+    .oneHue => '单色相',
+    .candyPop => '糖果色彩',
+    .chroma => '高彩度',
+  };
+}

@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/stateful_builder.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
 import 'package:PiliPlus/pages/setting/models/model.dart';
@@ -24,9 +25,9 @@ List<SettingsModel> get privacySettings => [
   ),
   NormalModel(
     onTap: (context, setState) {
-      showDialog(
+      showGlassDialog(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => GlassAlertDialog(
           title: const Text('账号模式详情'),
           content: SelectionArea(
             child: SingleChildScrollView(
@@ -82,7 +83,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
       (i) => (i, TextEditingController(text: i.buvid)),
     ),
   ];
-  showDialog<bool>(
+  showGlassDialog<bool>(
     context: context,
     builder: (context) {
       final theme = Theme.of(context);
@@ -93,7 +94,7 @@ void _showBuvidDialog(BuildContext context, VoidCallback setState) {
           }
           controllers.clear();
         },
-        builder: (context, _) => AlertDialog(
+        builder: (context, _) => GlassAlertDialog(
           title: const Text('buvid'),
           content: SingleChildScrollView(
             child: Column(

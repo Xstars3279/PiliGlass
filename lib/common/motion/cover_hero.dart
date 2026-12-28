@@ -8,22 +8,30 @@ import 'package:PiliPlus/common/glass_features.dart';
 /// the item's identity keeps the tags apart.
 String coverHeroTag(Object item) => 'cover-hero-${identityHashCode(item)}';
 
-/// An underdamped spring as a curve: the cover lands with a slight bounce
-/// (about 3%) instead of stopping dead.
-class _SpringCurve extends Curve {
-  const _SpringCurve();
+/// Underdamped spring curve tuned to match the route duration (~380ms):
+/// glides smoothly from the card across the flight and settles softly with a
+/// subtle (~2%) cushion, normalized so t=1 ends exactly at 1.
+class _PrismZoomCurve extends Curve {
+  const _PrismZoomCurve();
 
-  static const _zeta = 0.75;
-  static const _omega = 10.0;
+  static const _zeta = 0.80;
+  static const _omega = 7.5;
+  static const _wd = _omega * 0.6; // _omega * sqrt(1 - _zeta^2)
 
-  @override
-  double transformInternal(double t) {
-    const wd = _omega * 0.6614378277661477; // _omega * sqrt(1 - zeta^2)
+  static double _raw(double t) {
     final decay = math.exp(-_zeta * _omega * t);
     return 1 -
-        decay * (math.cos(wd * t) + (_zeta * _omega / wd) * math.sin(wd * t));
+        decay *
+            (math.cos(_wd * t) + (_zeta * _omega / _wd) * math.sin(_wd * t));
   }
+
+  static final double _residual = 1 - _raw(1.0);
+
+  @override
+  double transformInternal(double t) => _raw(t) + _residual * t;
 }
+
+const _zoomCurve = _PrismZoomCurve();
 
 /// A video cover that flies between a list card and the player.
 ///
@@ -57,6 +65,7 @@ class CoverHero extends StatelessWidget {
         .findAncestorWidgetOfExactType<CoverHero>()!;
     final player = (push ? toHeroContext : fromHeroContext)
         .findAncestorWidgetOfExactType<CoverHero>()!;
+    // Hero drives `animation` directly with `curve: _zoomCurve`.
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) => ClipRRect(
@@ -80,7 +89,8 @@ class CoverHero extends StatelessWidget {
     if (tag == null || !GlassFeatures.coverHero) return clipped;
     return Hero(
       tag: tag!,
-      curve: const _SpringCurve(),
+      curve: _zoomCurve,
+      createRectTween: (begin, end) => RectTween(begin: begin, end: end),
       transitionOnUserGestures: true,
       flightShuttleBuilder: _shuttle,
       child: clipped,

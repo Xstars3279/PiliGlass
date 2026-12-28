@@ -5,6 +5,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:PiliPlus/common/glass_features.dart';
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/plugin/pl_player/models/video_fit_type.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
@@ -336,7 +337,7 @@ class HeaderControlState extends State<HeaderControl>
   late final VideoDetailController videoDetailCtr = widget.videoDetailCtr;
   late final PlayUrlModel videoInfo = videoDetailCtr.data;
   static const TextStyle subTitleStyle = TextStyle(fontSize: 12);
-  static const TextStyle titleStyle = TextStyle(fontSize: 14);
+  static const TextStyle titleStyle = TextStyle(fontSize: 15);
 
   String get heroTag => widget.heroTag;
   late final UgcIntroController ugcIntroController;
@@ -377,15 +378,19 @@ class HeaderControlState extends State<HeaderControl>
         return wrapPlayerPanel(
           context,
           child: ListTileTheme(
-            // Only this panel is compact; the global 56dp rows stay intact.
+            // Compact sheet density in both portrait and fullscreen; keeps the
+            // global 56dp settings rows intact.
             data: ListTileTheme.of(context).copyWith(
-              minTileHeight: Revamp.enabled && isFullScreen
-                  ? RevampPlayerMetrics.settingsRowHeight
+              minTileHeight: Revamp.enabled
+                  ? (isFullScreen ? RevampPlayerMetrics.settingsRowHeight : 44)
                   : null,
-              minVerticalPadding:
-                  Revamp.enabled && isFullScreen ? 4 : null,
-              visualDensity: Revamp.enabled && isFullScreen
-                  ? const VisualDensity(vertical: -2)
+              minVerticalPadding: Revamp.enabled ? 4 : null,
+              horizontalTitleGap: Revamp.enabled ? 14 : null,
+              contentPadding: Revamp.enabled
+                  ? const EdgeInsets.symmetric(horizontal: 20)
+                  : null,
+              visualDensity: Revamp.enabled
+                  ? VisualDensity(vertical: isFullScreen ? -2 : -1)
                   : null,
             ),
             child: ListView(
@@ -438,7 +443,7 @@ class HeaderControlState extends State<HeaderControl>
                       useRevampLeading: false,
                       leading: const Icon(Icons.translate, size: 20),
                       title: const Text('翻译', style: titleStyle),
-                      titleStyle: theme.textTheme.bodyLarge,
+                      titleStyle: titleStyle,
                       value: () {
                         final value = videoDetailCtr.currLang.value ?? '';
                         return (value, value.isEmpty ? '不翻译' : value);
@@ -464,7 +469,7 @@ class HeaderControlState extends State<HeaderControl>
                     useRevampLeading: false,
                     leading: const Icon(Icons.aspect_ratio, size: 20),
                     title: const Text('画面比例', style: titleStyle),
-                    titleStyle: theme.textTheme.bodyLarge,
+                    titleStyle: titleStyle,
                     value: () {
                       final value = plPlayerController.videoFit.value;
                       return (value, value.desc);
@@ -620,7 +625,7 @@ class HeaderControlState extends State<HeaderControl>
                     size: 20,
                   ),
                   title: const Text('超分辨率', style: titleStyle),
-                  titleStyle: theme.textTheme.bodyLarge,
+                  titleStyle: titleStyle,
                   value: () {
                     final value = plPlayerController.superResolutionType.value;
                     return (value, value.label);
@@ -664,7 +669,7 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                     onTap: () async {
                       Get.back();
-                      final result = await showDialog<CDNService>(
+                      final result = await showGlassDialog<CDNService>(
                         context: context,
                         builder: (context) => CdnSelectDialog(
                           sample: videoInfo.dash?.video?.firstOrNull,
@@ -929,12 +934,12 @@ class HeaderControlState extends State<HeaderControl>
   }) {
     final hwdec = player.getProperty('hwdec-current');
     final volume = player.getProperty('volume');
-    showDialog(
+    showGlassDialog(
       context: context,
       builder: (context) {
         final state = player.state;
         final colorScheme = ColorScheme.of(context);
-        return AlertDialog(
+        return GlassAlertDialog(
           title: const Text('播放信息'),
           contentPadding: const EdgeInsets.only(top: 16),
           content: Material(
@@ -1255,13 +1260,13 @@ class HeaderControlState extends State<HeaderControl>
   }
 
   void onExportSubtitle() {
-    showDialog(
+    showGlassDialog(
       context: context,
       builder: (context) {
         SubtitleFormat format = .vtt;
         final subtitles = videoDetailCtr.subtitles;
         final secondary = ColorScheme.of(context).secondary;
-        return SimpleDialog(
+        return GlassSimpleDialog(
           clipBehavior: .hardEdge,
           contentPadding: const .only(bottom: 12),
           titlePadding: const .fromLTRB(20, 20, 20, 12),
@@ -1856,10 +1861,14 @@ class HeaderControlState extends State<HeaderControl>
                       child: IconButton(
                         tooltip: '返回主页',
                         style: btnStyle,
-                        icon: Icon(
-                          FontAwesomeIcons.house,
-                          size: Revamp.enabled ? 16 : 15,
-                          color: Colors.white,
+                        icon: OverflowBox(
+                          maxWidth: 32,
+                          maxHeight: 32,
+                          child: Icon(
+                            FontAwesomeIcons.house,
+                            size: Revamp.enabled ? 16 : 15,
+                            color: Colors.white,
+                          ),
                         ),
                         onPressed: plPlayerController.onCloseAll,
                       ),

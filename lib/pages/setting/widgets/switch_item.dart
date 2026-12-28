@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/glass_features.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/revamp_switch.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
@@ -83,16 +84,27 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final revamp = Revamp.enabled;
     final titleStyle =
         widget.titleStyle ??
-        theme.textTheme.titleMedium!.copyWith(
-          color: widget.onTap != null && !val
-              ? theme.colorScheme.outline
-              : null,
-        );
-    final subTitleStyle = theme.textTheme.labelMedium!.copyWith(
-      color: theme.colorScheme.outline,
-    );
+        (revamp
+            ? UiType.settingTitle.copyWith(
+                color: widget.onTap != null && !val
+                    ? theme.colorScheme.outline
+                    : theme.colorScheme.onSurface,
+              )
+            : theme.textTheme.titleMedium!.copyWith(
+                color: widget.onTap != null && !val
+                    ? theme.colorScheme.outline
+                    : null,
+              ));
+    final subTitleStyle = revamp
+        ? UiType.settingSubtitle.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          )
+        : theme.textTheme.labelMedium!.copyWith(
+            color: theme.colorScheme.outline,
+          );
 
     final Widget switchBtn = Revamp.enabled && GlassFeatures.jellySwitch
         ? RevampSwitch(value: val, onChanged: switchChange)

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart'
@@ -216,9 +217,9 @@ class _PopularSeriesPageState extends State<PopularSeriesPage>
       );
       position.jumpTo(offset);
     });
-    showDialog(
+    showGlassDialog(
       context: context,
-      builder: (context) => Dialog(
+      builder: (context) => GlassBareDialog(
         clipBehavior: .hardEdge,
         child: SizedBox.square(
           dimension: width,

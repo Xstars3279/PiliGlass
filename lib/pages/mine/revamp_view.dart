@@ -408,30 +408,36 @@ class _MineMenuState extends State<_MineMenu> {
               UiSpace.page,
               UiSpace.s16,
             ),
-            child: Column(
-              children: revampDivided([
-                row(
-                  icon: Icons.download_rounded,
-                  title: '离线缓存',
-                  onOpen: shortcut('离线缓存'),
-                ),
-                // only the cards chosen in the settings, in their order
-                for (final tab in controller.mineTabs) section(tab),
-              ]),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: RevampSeparatedColumn(
+                children: [
+                  row(
+                    icon: Icons.download_rounded,
+                    title: '离线缓存',
+                    onOpen: shortcut('离线缓存'),
+                  ),
+                  // only the cards chosen in the settings, in their order
+                  for (final tab in controller.mineTabs) section(tab),
+                ],
+              ),
             ),
           );
         }),
         RevampGroup(
-          child: Column(
-            children: revampDivided([
-              row(
-                icon: Icons.settings_rounded,
-                title: '设置',
-                onOpen: () => Get.toNamed('/setting', preventDuplicates: false),
-              ),
-              ListTile(
-                leading: const RevampIconTile(icon: Icon(Icons.info_rounded)),
-                title: const Text('关于 PiliGlass'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: RevampSeparatedColumn(
+              children: [
+                row(
+                  icon: Icons.settings_rounded,
+                  title: '设置',
+                  onOpen: () =>
+                      Get.toNamed('/setting', preventDuplicates: false),
+                ),
+                ListTile(
+                  leading: const RevampIconTile(icon: Icon(Icons.info_rounded)),
+                  title: const Text('关于 PiliGlass'),
                 contentPadding: const .only(
                   left: UiSpace.card,
                   right: UiSpace.s8,
@@ -469,9 +475,10 @@ class _MineMenuState extends State<_MineMenu> {
                 ),
                 onTap: () => Get.to(() => const AboutPage()),
               ),
-            ]),
+            ],
           ),
         ),
+      ),
       ],
     );
   }

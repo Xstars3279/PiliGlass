@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/assets.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/models_new/video/video_detail/episode.dart';
 import 'package:PiliPlus/models_new/video/video_detail/ugc_season.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
@@ -10,11 +11,13 @@ class SeasonPanel extends StatefulWidget {
   const SeasonPanel({
     super.key,
     this.canTap = true,
+    this.embedded = false,
     required this.showEpisodes,
     required this.ugcIntroController,
   });
 
   final bool canTap;
+  final bool embedded;
   final ShowEpisodes showEpisodes;
   final UgcIntroController ugcIntroController;
 
@@ -64,18 +67,32 @@ class _SeasonPanelState extends State<SeasonPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final revamp = Revamp.enabled;
+    final cardShape = revamp && !widget.embedded
+        ? Revamp.rounded(UiRadius.xl)
+        : Revamp.tileShape;
+    final cardColor = revamp
+        ? (widget.embedded
+              ? colorScheme.surfaceContainerHigh
+              : colorScheme.surfaceContainerLow)
+        : Revamp.tile(colorScheme);
     return Padding(
-      padding: const .only(top: 8, left: 2, right: 2),
+      padding: revamp
+          ? EdgeInsets.only(top: widget.embedded ? 8 : UiSpace.s12)
+          : const .only(top: 8, left: 2, right: 2),
       child: Material(
-        color: Revamp.tile(colorScheme),
-        shape: Revamp.tileShape,
+        color: cardColor,
+        shape: cardShape,
+        clipBehavior: .antiAlias,
         child: InkWell(
-          customBorder: Revamp.tileShape,
+          customBorder: cardShape,
           onTap: widget.canTap
               ? () => widget.showEpisodes(type: .season)
               : null,
           child: Padding(
-            padding: const .fromLTRB(8, 12, 8, 12),
+            padding: revamp
+                ? const .symmetric(horizontal: UiSpace.card, vertical: 14)
+                : const .fromLTRB(8, 12, 8, 12),
             child: Row(
               children: [
                 Expanded(

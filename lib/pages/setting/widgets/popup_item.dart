@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_menu.dart';
 import 'package:PiliPlus/models/common/enum_with_label.dart';
@@ -179,16 +180,15 @@ class _PopupListTileState<T> extends State<PopupListTile<T>> {
             children: [
               Text(
                 descStr,
-                style: (widget.descStyle ?? theme.textTheme.bodyMedium!)
-                    .copyWith(
-                      color: theme.colorScheme.secondary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                style: (widget.descStyle ?? UiType.settingValue).copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
               Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 18,
-                color: theme.colorScheme.secondary,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ],
           ),
@@ -205,7 +205,8 @@ class _PopupListTileState<T> extends State<PopupListTile<T>> {
           ? revampLeading(widget.leading)
           : widget.leading,
       title: title,
-      titleTextStyle: widget.titleStyle ?? theme.textTheme.titleMedium,
+      titleTextStyle: widget.titleStyle ??
+          UiType.settingTitle.copyWith(color: theme.colorScheme.onSurface),
       trailing: anchorWidget,
     );
   }

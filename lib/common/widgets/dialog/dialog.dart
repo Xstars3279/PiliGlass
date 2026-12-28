@@ -1,5 +1,6 @@
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/grow_from.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,28 +11,47 @@ Future<bool> showConfirmDialog({
   // @Deprecated('use `bool result = await showConfirmDialog()` instead')
   VoidCallback? onConfirm,
 }) async {
-  return await showDialog<bool>(
+  return await showGlassDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: title,
-          content: content,
-          actions: [
-            TextButton(
-              onPressed: Get.back,
-              child: Text(
-                '取消',
-                style: TextStyle(color: ColorScheme.of(context).outline),
+        builder: (context) {
+          if (Revamp.enabled) {
+            return GlassDialogShell(
+              title: title,
+              contentPadding: content != null
+                  ? const EdgeInsets.fromLTRB(24, 0, 24, 14)
+                  : const EdgeInsets.only(bottom: 8),
+              content: content ?? const SizedBox.shrink(),
+              actions: GlassDialogActions(
+                onCancel: Get.back,
+                onConfirm: () {
+                  Get.back(result: true);
+                  onConfirm?.call();
+                },
+                confirmLabel: '确认',
               ),
-            ),
-            TextButton(
-              onPressed: () {
-                Get.back(result: true);
-                onConfirm?.call();
-              },
-              child: const Text('确认'),
-            ),
-          ],
-        ),
+            );
+          }
+          return GlassAlertDialog(
+            title: title,
+            content: content,
+            actions: [
+              TextButton(
+                onPressed: Get.back,
+                child: Text(
+                  '取消',
+                  style: TextStyle(color: ColorScheme.of(context).outline),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Get.back(result: true);
+                  onConfirm?.call();
+                },
+                child: const Text('确认'),
+              ),
+            ],
+          );
+        },
       ) ??
       false;
 }
@@ -112,9 +132,9 @@ void showPgcFollowDialog({
     );
     return;
   }
-  showDialog(
+  showGlassDialog(
     context: context,
-    builder: (context) => SimpleDialog(
+    builder: (context) => GlassSimpleDialog(
       clipBehavior: Clip.hardEdge,
       contentPadding: const EdgeInsets.symmetric(vertical: 12),
       children: items,

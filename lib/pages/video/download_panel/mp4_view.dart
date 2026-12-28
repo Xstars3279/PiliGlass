@@ -32,6 +32,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
+import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
@@ -66,6 +67,7 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
       widget.scrollController ?? ScrollController();
   late final bool _ownsScrollController = widget.scrollController == null;
   final Set<int> _selectedCids = <int>{};
+  bool _audioOnly = false;
 
   VideoQuality _quality = VideoQuality.fromCode(Pref.localVideoDownloadQa);
   AudioQuality _audioQuality = AudioQuality.fromCode(Pref.localAudioDownloadQa);
@@ -133,33 +135,46 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
         children: [
           Expanded(
             child: Row(
-              spacing: 12,
+              spacing: 10,
               children: [
-                Text('画质', style: textStyle),
-                Builder(
-                  builder: (context) => _buildMenuAnchor<VideoQuality>(
-                    value: _quality,
-                    label: _quality.desc,
-                    items: VideoQuality.values,
-                    itemLabel: (e) => e == VideoQuality.dolbyVision
-                        ? '${e.desc} (将兼容导出)'
-                        : e.desc,
-                    onSelected: (value) {
-                      _quality = value;
-                      if (value == VideoQuality.dolbyVision) {
-                        SmartDialog.showToast(
-                          'MP4 封装不支持杜比视界，将自动转为最高兼容 HDR/HEVC',
-                        );
-                      }
-                      (context as Element).markNeedsBuild();
-                    },
+                AnimatedOpacity(
+                  opacity: _audioOnly ? 0.38 : 1,
+                  duration: const Duration(milliseconds: 160),
+                  child: IgnorePointer(
+                    ignoring: _audioOnly,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        Text('画质', style: textStyle),
+                        Builder(
+                          builder: (context) => _buildMenuAnchor<VideoQuality>(
+                            value: _quality,
+                            label: _audioOnly ? '仅音频' : _quality.shortDesc,
+                            items: VideoQuality.values,
+                            itemLabel: (e) => e == VideoQuality.dolbyVision
+                                ? '${e.desc} (将兼容导出)'
+                                : e.desc,
+                            onSelected: (value) {
+                              _quality = value;
+                              if (value == VideoQuality.dolbyVision) {
+                                SmartDialog.showToast(
+                                  'MP4 封装不支持杜比视界，将自动转为最高兼容 HDR/HEVC',
+                                );
+                              }
+                              (context as Element).markNeedsBuild();
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Text('音质', style: textStyle),
                 Builder(
                   builder: (context) => _buildMenuAnchor<AudioQuality>(
                     value: _audioQuality,
-                    label: _audioQuality.desc,
+                    label: _audioQuality.shortDesc,
                     items: AudioQuality.values,
                     itemLabel: (e) =>
                         (e == AudioQuality.hiRes ||
@@ -173,7 +188,7 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
                           value == AudioQuality.dolby_30255 ||
                           value == AudioQuality.dolby_30250) {
                         SmartDialog.showToast(
-                          'MP4 封装不支持 Hi-Res/杜比音轨，将自动采用 192K AAC',
+                          'MP4/M4A 封装不支持 Hi-Res/杜比音轨，将自动采用 192K AAC',
                         );
                       }
                       (context as Element).markNeedsBuild();
@@ -185,11 +200,29 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
           ),
           iconButton(
             size: 34,
+            iconSize: 20,
+            tooltip: '只下载音频',
+            onPressed: () {
+              setState(() {
+                _audioOnly = !_audioOnly;
+              });
+            },
+            icon: Icon(
+              _audioOnly ? MdiIcons.musicCircle : MdiIcons.musicCircleOutline,
+              color: _audioOnly
+                  ? colorScheme.primary
+                  : colorScheme.outline,
+            ),
+          ),
+          iconButton(
+            size: 34,
             iconSize: 19,
             tooltip: '导出格式说明',
             onPressed: () {
               SmartDialog.showToast(
-                '本地无损合并音视频为 MP4（保存至 ${Mp4DownloadService.currentDownloadDirLabel}）',
+                _audioOnly
+                    ? '仅提取音轨并导出为 .m4a（保存至 ${Mp4DownloadService.currentDownloadDirLabel}）'
+                    : '本地无损合并音视频为 MP4（保存至 ${Mp4DownloadService.currentDownloadDirLabel}）',
               );
             },
             icon: Icon(
@@ -542,6 +575,7 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
             videoArc: parent,
             videoQuality: _quality,
             audioQuality: _audioQuality,
+            audioOnly: _audioOnly,
           );
           break;
         case ugc.EpisodeItem episode:
@@ -551,6 +585,7 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
             videoArc: episode,
             videoQuality: _quality,
             audioQuality: _audioQuality,
+            audioOnly: _audioOnly,
           );
           break;
         case pgc.EpisodeItem episode:
@@ -559,6 +594,7 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
             episode: episode,
             quality: _quality,
             audioQuality: _audioQuality,
+            audioOnly: _audioOnly,
           );
           break;
       }

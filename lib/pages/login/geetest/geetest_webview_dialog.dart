@@ -2,6 +2,7 @@ import 'dart:async' show Timer;
 import 'dart:convert' show jsonDecode;
 import 'dart:io' show Platform;
 
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/main.dart';
 import 'package:PiliPlus/plugin/linux_webview.dart';
@@ -44,7 +45,7 @@ class GeetestWebviewDialog extends StatefulWidget {
     String challenge, {
     bool isV4 = true,
   }) {
-    return showDialog<Map<String, dynamic>>(
+    return showGlassDialog<Map<String, dynamic>>(
       context: Get.context!,
       builder: (context) =>
           GeetestWebviewDialog(gt, challenge, isV4: isV4),
@@ -323,7 +324,7 @@ class _GeetestWebviewDialogState extends State<GeetestWebviewDialog> {
       final html = widget.isV4
           ? _htmlV4(widget.gt)
           : _htmlV3(widget.gt, widget.challenge);
-      return AlertDialog(
+      return GlassAlertDialog(
         title: const Text('验证码'),
         content: SizedBox(
           width: 320,

@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/pages/download/mp4_download_page.dart';
 import 'package:PiliPlus/pages/setting/models/model.dart';
@@ -50,7 +51,7 @@ Future<void> _showDownloadVideoQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showGlassDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: '默认下载画质',
@@ -78,7 +79,7 @@ Future<void> _showDownloadAudioQaDialog(
   BuildContext context,
   VoidCallback setState,
 ) async {
-  final res = await showDialog<int>(
+  final res = await showGlassDialog<int>(
     context: context,
     builder: (context) => SelectDialog<int>(
       title: '默认下载音质',
@@ -109,9 +110,9 @@ Future<void> _showDownloadAudioQaDialog(
 }
 
 void _showLocalDownloadDirDialog(BuildContext context, VoidCallback setState) {
-  showDialog(
+  showGlassDialog(
     context: context,
-    builder: (context) => SimpleDialog(
+    builder: (context) => GlassSimpleDialog(
       clipBehavior: Clip.hardEdge,
       contentPadding: const EdgeInsets.symmetric(vertical: 12),
       children: [

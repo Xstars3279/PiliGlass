@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/revamp_fab.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
@@ -128,9 +129,9 @@ class PostPanel extends CommonSlidePage {
                   ],
                 );
                 if (PlatformUtils.isDesktop || MediaQuery.isTabletOf(context)) {
-                  res = await showDialog<String>(
+                  res = await showGlassDialog<String>(
                     context: context,
-                    builder: (context) => AlertDialog(
+                    builder: (context) => GlassAlertDialog(
                       content: textField,
                       title: Text(
                         '${isFirst ? '开始' : '结束'}: ',
@@ -303,9 +304,9 @@ class _PostPanelState extends State<PostPanel>
               ),
               child: RevampFab(
                 tooltip: '提交',
-                onPressed: () => showDialog(
+                onPressed: () => showGlassDialog(
                   context: context,
-                  builder: (context) => AlertDialog(
+                  builder: (context) => GlassAlertDialog(
                     title: const Text('确定无误再提交'),
                     actions: [
                       TextButton(

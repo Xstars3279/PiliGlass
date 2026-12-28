@@ -1,3 +1,5 @@
+import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/utils/danmaku_utils.dart';
 import 'package:flutter/services.dart'
     show LengthLimitingTextInputFormatter, FilteringTextInputFormatter;
@@ -143,38 +145,103 @@ class _SlideColorPickerState extends State<SlideColorPicker> {
               });
             },
           ),
-          Row(
-            children: [
-              if (widget.showResetBtn) ...[
-                const SizedBox(width: 16),
+          if (Revamp.enabled)
+            Builder(
+              builder: (context) {
+                final colorScheme = ColorScheme.of(context);
+                final neutralBg = colorScheme.surfaceContainerHighest.withValues(
+                  alpha: colorScheme.brightness == Brightness.dark
+                      ? 0.65
+                      : 0.78,
+                );
+                Widget pill({
+                  required String label,
+                  required Color bg,
+                  required Color fg,
+                  required VoidCallback onPressed,
+                }) => Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: bg,
+                      foregroundColor: fg,
+                      elevation: 0,
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      shape: const StadiumBorder(),
+                      textStyle: UiType.bodyStrong,
+                    ),
+                    onPressed: onPressed,
+                    child: Text(label),
+                  ),
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      if (widget.showResetBtn)
+                        pill(
+                          label: '重置',
+                          bg: neutralBg,
+                          fg: colorScheme.onSurface,
+                          onPressed: () {
+                            Get.back();
+                            widget.onChanged(null);
+                          },
+                        ),
+                      pill(
+                        label: '取消',
+                        bg: neutralBg,
+                        fg: colorScheme.onSurface,
+                        onPressed: Get.back,
+                      ),
+                      pill(
+                        label: '确定',
+                        bg: colorScheme.primary,
+                        fg: colorScheme.onPrimary,
+                        onPressed: () {
+                          Get.back();
+                          widget.onChanged(DmUtils.decimalToColor(_rgb));
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              },
+            )
+          else
+            Row(
+              children: [
+                if (widget.showResetBtn) ...[
+                  const SizedBox(width: 16),
+                  TextButton(
+                    onPressed: () {
+                      Get.back();
+                      widget.onChanged(null);
+                    },
+                    child: const Text('重置'),
+                  ),
+                ],
+                const Spacer(),
+                TextButton(
+                  onPressed: Get.back,
+                  child: Text(
+                    '取消',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+                ),
                 TextButton(
                   onPressed: () {
                     Get.back();
-                    widget.onChanged(null);
+                    widget.onChanged(DmUtils.decimalToColor(_rgb));
                   },
-                  child: const Text('重置'),
+                  child: const Text('确定'),
                 ),
+                const SizedBox(width: 16),
               ],
-              const Spacer(),
-              TextButton(
-                onPressed: Get.back,
-                child: Text(
-                  '取消',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  Get.back();
-                  widget.onChanged(DmUtils.decimalToColor(_rgb));
-                },
-                child: const Text('确定'),
-              ),
-              const SizedBox(width: 16),
-            ],
-          ),
+            ),
         ],
       ),
     );

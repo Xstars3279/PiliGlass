@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/utils/permission_handler.dart';
 import 'package:PiliPlus/utils/update_download.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -250,7 +251,7 @@ class _UpdateProgressDialogState extends State<UpdateProgressDialog> {
         ),
       ];
     }
-    return AlertDialog(
+    return GlassAlertDialog(
       title: Text('更新到 ${widget.tag}'),
       content: content,
       actions: actions,

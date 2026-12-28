@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
@@ -34,13 +35,18 @@ class _NormalItemState extends State<NormalItem> {
   @override
   Widget build(BuildContext context) {
     late final theme = Theme.of(context);
+    final revamp = Revamp.enabled;
     Widget? subtitle;
     if ((widget.subtitle ?? widget.getSubtitle?.call()) case final text?) {
       subtitle = Text(
         text,
-        style: theme.textTheme.labelMedium!.copyWith(
-          color: theme.colorScheme.outline,
-        ),
+        style: revamp
+            ? UiType.settingSubtitle.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              )
+            : theme.textTheme.labelMedium!.copyWith(
+                color: theme.colorScheme.outline,
+              ),
       );
     }
     return ListTile(
@@ -50,7 +56,12 @@ class _NormalItemState extends State<NormalItem> {
           : () => widget.onTap!(context, refresh),
       title: Text(
         widget.title ?? widget.getTitle!(),
-        style: widget.titleStyle ?? theme.textTheme.titleMedium!,
+        style: widget.titleStyle ??
+            (revamp
+                ? UiType.settingTitle.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  )
+                : theme.textTheme.titleMedium!),
       ),
       subtitle: subtitle,
       leading: revampLeading(widget.leading),

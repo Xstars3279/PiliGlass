@@ -2,6 +2,7 @@ import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_icons.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_icon_button.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_menu.dart';
 import 'package:PiliPlus/http/user.dart';
@@ -71,9 +72,9 @@ class VideoPopupMenu extends StatelessWidget {
                           videoItem.owner.mid,
                         );
                         if (res != null && context.mounted) {
-                          showDialog(
+                          showGlassDialog(
                             context: context,
-                            builder: (context) => Dialog(
+                            builder: (context) => GlassBareDialog(
                               child: Padding(
                                 padding: const .symmetric(vertical: 14),
                                 child: AiConclusionPanel.buildContent(
@@ -143,10 +144,10 @@ class VideoPopupMenu extends StatelessWidget {
                           );
                         }
 
-                        showDialog(
+                        showGlassDialog(
                           context: context,
                           builder: (context) {
-                            return SimpleDialog(
+                            return GlassSimpleDialog(
                               contentPadding: const .fromLTRB(24, 16, 24, 24),
                               children: [
                                 if (tp.dislikeReasons != null) ...[
@@ -201,9 +202,9 @@ class VideoPopupMenu extends StatelessWidget {
                           },
                         );
                       } else {
-                        showDialog(
+                        showGlassDialog(
                           context: context,
-                          builder: (context) => SimpleDialog(
+                          builder: (context) => GlassSimpleDialog(
                             contentPadding: const .all(24),
                             children: [
                               const Center(child: Text("web端暂不支持精细选择")),
@@ -263,10 +264,10 @@ class VideoPopupMenu extends StatelessWidget {
                   _VideoCustomAction(
                     '拉黑：${videoItem.owner.name}',
                     const Icon(MdiIcons.cancel, size: 16),
-                    () => showDialog(
+                    () => showGlassDialog(
                       context: context,
                       builder: (context) {
-                        return AlertDialog(
+                        return GlassAlertDialog(
                           title: const Text('提示'),
                           content: Text(
                             '确定拉黑:${videoItem.owner.name}(${videoItem.owner.mid})?'

@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_back_button.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_icon_button.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_menu.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart'
@@ -476,7 +477,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                 },
                 onDownloadStartRequest: Platform.isAndroid
                     ? (controller, request) {
-                        showDialog(
+                        showGlassDialog(
                           context: context,
                           builder: (context) {
                             String suggestedFilename = request.suggestedFilename
@@ -490,7 +491,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                               if (kDebugMode) debugPrint(e.toString());
                             }
                             final url = request.url.toString();
-                            return AlertDialog(
+                            return GlassAlertDialog(
                               title: Text(
                                 '下载文件: $suggestedFilename ?',
                                 style: const TextStyle(fontSize: 18),

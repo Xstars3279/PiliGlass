@@ -1,3 +1,5 @@
+import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,6 +46,59 @@ class _DualSliderDialogState extends State<DualSliderDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final content = Column(
+      mainAxisSize: .min,
+      children: [
+        widget.description1,
+        Builder(
+          builder: (context) {
+            return Slider(
+              value: _tempValue1,
+              min: widget.min,
+              max: widget.max,
+              divisions: widget.divisions,
+              label:
+                  '${_tempValue1.toStringAsFixed(widget.precise)}${widget.suffix}',
+              onChanged: (double value) {
+                _tempValue1 = value.toPrecision(widget.precise);
+                (context as Element).markNeedsBuild();
+              },
+            );
+          },
+        ),
+        widget.description2,
+        Builder(
+          builder: (context) {
+            return Slider(
+              value: _tempValue2,
+              min: widget.min,
+              max: widget.max,
+              divisions: widget.divisions,
+              label:
+                  '${_tempValue2.toStringAsFixed(widget.precise)}${widget.suffix}',
+              onChanged: (double value) {
+                _tempValue2 = value.toPrecision(widget.precise);
+                (context as Element).markNeedsBuild();
+              },
+            );
+          },
+        ),
+      ],
+    );
+
+    if (Revamp.enabled) {
+      return GlassDialogShell(
+        scrollable: false,
+        title: widget.title,
+        contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        content: content,
+        actions: GlassDialogActions(
+          onCancel: Navigator.of(context).pop,
+          onConfirm: () => Navigator.pop(context, (_tempValue1, _tempValue2)),
+        ),
+      );
+    }
+
     return AlertDialog(
       title: widget.title,
       contentPadding: const EdgeInsets.only(
@@ -52,45 +107,7 @@ class _DualSliderDialogState extends State<DualSliderDialog> {
         right: 8,
         bottom: 8,
       ),
-      content: Column(
-        mainAxisSize: .min,
-        children: [
-          widget.description1,
-          Builder(
-            builder: (context) {
-              return Slider(
-                value: _tempValue1,
-                min: widget.min,
-                max: widget.max,
-                divisions: widget.divisions,
-                label:
-                    '${_tempValue1.toStringAsFixed(widget.precise)}${widget.suffix}',
-                onChanged: (double value) {
-                  _tempValue1 = value.toPrecision(widget.precise);
-                  (context as Element).markNeedsBuild();
-                },
-              );
-            },
-          ),
-          widget.description2,
-          Builder(
-            builder: (context) {
-              return Slider(
-                value: _tempValue2,
-                min: widget.min,
-                max: widget.max,
-                divisions: widget.divisions,
-                label:
-                    '${_tempValue2.toStringAsFixed(widget.precise)}${widget.suffix}',
-                onChanged: (double value) {
-                  _tempValue2 = value.toPrecision(widget.precise);
-                  (context as Element).markNeedsBuild();
-                },
-              );
-            },
-          ),
-        ],
-      ),
+      content: content,
       actions: [
         TextButton(
           onPressed: Navigator.of(context).pop,
