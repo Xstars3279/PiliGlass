@@ -13,16 +13,6 @@ abstract final class RevampTheme {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final isDark = colorScheme.brightness == Brightness.dark;
-    // modal sheets come up on the comment sheet's spring
-    // (tool/patches/material-ui_glass_sheet.patch)
-    if (GlassFeatures.sheetSpring) {
-      PiliSheetMotion.enterDuration = const Duration(milliseconds: 520);
-      PiliSheetMotion.curve = SpringCurve(
-        Springs.sheet,
-        PiliSheetMotion.enterDuration!,
-      );
-      PiliSheetMotion.reverseCurve = Curves.easeInCubic;
-    }
     // menus, sheets and dialogs are panels (UiGlass, G2): white, solid at
     // 无, at the clear levels just translucent enough for the patches to
     // blur what is behind them; a shadow in the light, an outline in the dark

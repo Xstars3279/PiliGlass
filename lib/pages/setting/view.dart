@@ -5,7 +5,7 @@ import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/services/account_service.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/revamp.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
+import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
@@ -385,7 +385,7 @@ class _SettingPageState extends State<SettingPage> {
       appBar: AppBar(
         title: _isPortrait ? const Text('设置') : Text(_type.title),
       ),
-      body: ViewSafeArea(
+      body: ViewSafeArea.horizontal(
         child: _isPortrait
             ? _buildList(theme)
             : Row(

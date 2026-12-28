@@ -592,7 +592,6 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
         title = part.part ?? widget.videoDetail!.title!;
         duration = part.duration;
         pubdate = part.ctime;
-        cacheWidth = part.dimension?.cacheWidth;
         break;
       case ugc.EpisodeItem item:
         title = item.title!;
@@ -604,7 +603,6 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
             view = stat.view;
             danmaku = stat.danmaku;
           }
-          cacheWidth = arc.dimension?.cacheWidth;
         }
         if (item.attribute == 8) {
           isCharging = true;
@@ -620,7 +618,6 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
           duration = item.duration == null ? null : item.duration! ~/ 1000;
         }
         pubdate = item.pubTime;
-        cacheWidth = item.dimension?.cacheWidth;
         break;
     }
     final primary = colorScheme.primary;
@@ -653,7 +650,6 @@ class _Mp4DownloadPanelState extends State<Mp4DownloadPanel> {
                           src: cover,
                           width: 160,
                           height: 100,
-                          cacheWidth: cacheWidth,
                         ),
                         if (duration != null && duration > 0)
                           PBadge(

@@ -47,11 +47,27 @@ class GlassSheetSurface extends StatelessWidget {
     final borderRadius = allCorners
         ? BorderRadius.all(corner)
         : BorderRadius.vertical(top: corner);
-    final panelTint = UiGlass.sheetPanel(colorScheme);
+    final panelTint = UiGlass.liquid && UiGlass.extremeSheetClear
+        ? UiGlass.sheetPanel(colorScheme)
+        : UiGlass.menu(colorScheme);
     final baseColor = Color.alphaBlend(panelTint, colorScheme.surface);
 
+    final sigma = UiGlass.liquid && UiGlass.extremeSheetClear
+        ? UiGlass.sheetBlur
+        : UiGlass.menuBlur;
     final Widget backdropLayer;
-    if (backdrop case final b?) {
+    if (UiGlass.clear && sigma > 0) {
+      backdropLayer = BackdropFilter(
+        filter: ui.ImageFilter.blur(
+          sigmaX: sigma,
+          sigmaY: sigma,
+        ),
+        child: ColoredBox(
+          color: panelTint,
+          child: const SizedBox.expand(),
+        ),
+      );
+    } else if (backdrop case final b?) {
       backdropLayer = CustomPaint(
         painter: _FrozenSheetBackdropPainter(
           backdrop: b,
@@ -59,6 +75,7 @@ class GlassSheetSurface extends StatelessWidget {
           color: panelTint,
           leftOffset: leftOffset,
           topOffset: topOffset,
+          blurSigma: sigma,
         ),
         child: const SizedBox.expand(),
       );
@@ -237,7 +254,7 @@ Future<T?> showGlassSheet<T>({
   final isDark = theme.brightness == Brightness.dark;
   final barrierColor =
       theme.bottomSheetTheme.modalBarrierColor ??
-      Colors.black.withValues(alpha: isDark ? 0.5 : 0.32);
+      Colors.black.withValues(alpha: isDark ? 0.36 : 0.16);
 
   final screenSize = MediaQuery.sizeOf(context);
   final routeBoundary = _findRouteBoundary(context, screenSize);
@@ -336,36 +353,7 @@ Future<void> _captureFrozenBackdrop(
       page.dispose();
       return;
     }
-    final recorder = ui.PictureRecorder();
-    final bounds =
-        Offset.zero &
-        Size(
-          page.width.toDouble(),
-          page.height.toDouble(),
-        );
-    final sigma = (UiGlass.liquid ? UiGlass.sheetBlur : 8) * scale;
-    ui.Canvas(recorder)
-      ..saveLayer(
-        bounds,
-        Paint()
-          ..imageFilter = sigma > 0
-              ? ui.ImageFilter.blur(
-                  sigmaX: sigma,
-                  sigmaY: sigma,
-                  tileMode: .clamp,
-                )
-              : null
-          ..colorFilter = ColorFilter.matrix(
-            _saturationMatrix(UiGlass.liquid ? UiGlass.saturation : 1.7),
-          ),
-      )
-      ..drawImage(page, Offset.zero, Paint())
-      ..restore();
-    final picture = recorder.endRecording();
-    final blurred = await picture.toImage(page.width, page.height);
-    picture.dispose();
-    page.dispose();
-    onReady(blurred);
+    onReady(page);
   } catch (_) {}
 }
 
@@ -387,6 +375,7 @@ class _FrozenSheetBackdropPainter extends CustomPainter {
     required this.color,
     required this.leftOffset,
     required this.topOffset,
+    required this.blurSigma,
   }) : super(repaint: backdrop);
 
   final ValueListenable<ui.Image?> backdrop;
@@ -394,6 +383,7 @@ class _FrozenSheetBackdropPainter extends CustomPainter {
   final Color color;
   final double leftOffset;
   final double topOffset;
+  final double blurSigma;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -402,10 +392,26 @@ class _FrozenSheetBackdropPainter extends CustomPainter {
       canvas.drawRect(Offset.zero & size, Paint()..color = base);
       return;
     }
+    final paint = Paint()
+      ..filterQuality = .low
+      ..colorFilter = ColorFilter.matrix(
+        _saturationMatrix(UiGlass.liquid ? UiGlass.saturation : 1.7),
+      );
+    if (blurSigma > 0) {
+      paint.imageFilter = ui.ImageFilter.blur(
+        sigmaX: blurSigma,
+        sigmaY: blurSigma,
+        tileMode: ui.TileMode.clamp,
+      );
+    }
     canvas
       ..save()
       ..translate(-leftOffset, -topOffset)
-      ..drawImage(image, Offset.zero, Paint()..filterQuality = .low)
+      ..drawImage(
+        image,
+        Offset.zero,
+        paint,
+      )
       ..restore()
       ..drawRect(Offset.zero & size, Paint()..color = color);
   }

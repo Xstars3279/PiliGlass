@@ -230,7 +230,6 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
             tooltip: '定时关闭',
             onTap: () => shutdownTimerService.showScheduleExitDialog(
               context,
-              isFullScreen: isFullScreen,
               isLive: true,
             ),
             icon: const Icon(

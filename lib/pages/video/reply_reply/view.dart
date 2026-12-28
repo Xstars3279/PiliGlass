@@ -95,7 +95,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
             const SizedBox(width: 4),
           ],
         ),
-        body: ViewSafeArea(
+        body: ViewSafeArea.horizontal(
           child: VideoReplyReplyPanel(
             enableSlide: false,
             oid: oid,
@@ -249,7 +249,6 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
           child: ReplyItemGrpc(
             replyItem: firstFloor,
             replyLevel: 2,
-            needDivider: false,
             onReply: (replyItem) => controller.onReply(replyItem, index: -1),
             upMid: widget.upMid ?? controller.upMid,
             onCheckReply: controller.onCheckReply,
@@ -324,22 +323,27 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                   );
                 }
               },
-              icon: const Icon(
-                Icons.view_comfortable_outlined,
-                size: 22,
-              ),
+              icon: const Icon(Icons.view_comfortable_outlined, size: 22),
               color: colorScheme.outline,
               tooltip: '线程化展示',
             ),
             Expanded(
               child: Obx(
-                () => LinearProgressIndicator(
-                  // ignore: deprecated_member_use
-                  year2023: true,
-                  borderRadius: const .all(.circular(4)),
-                  value: controller.progress.value,
-                  stopIndicatorColor: Colors.transparent,
-                ),
+                () {
+                  final progress = controller.progress.value;
+                  if (controller.replyTree.rawValue != null ||
+                      progress == 0.0 ||
+                      progress == 1.0) {
+                    return const SizedBox.shrink();
+                  }
+                  return LinearProgressIndicator(
+                    // ignore: deprecated_member_use
+                    year2023: true,
+                    borderRadius: const .all(.circular(4)),
+                    value: progress,
+                    stopIndicatorColor: Colors.transparent,
+                  );
+                },
               ),
             ),
           ],
@@ -391,7 +395,6 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
                 replyLevel: 2,
                 upMid: controller.upMid,
                 onCheckReply: controller.onCheckReply,
-                needDivider: false,
                 depth: node.depth,
                 reason: node.reason,
                 onReply: (reply) => controller.onReplyByTreeNode(index, reply),

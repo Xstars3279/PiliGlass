@@ -219,7 +219,7 @@ class _PlaySpeedPageState extends State<PlaySpeedPage> {
         ),
       ),
     );
-    return ViewSafeArea(
+    return ViewSafeArea.horizontal(
       child: ListView(
         padding: .only(
           bottom: MediaQuery.viewPaddingOf(context).bottom + 100,

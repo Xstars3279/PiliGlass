@@ -517,6 +517,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
             videoArc: parent,
             videoQuality: _quality,
             audioQuality: _audioQuality,
+            audioOnly: false,
             seasonInfo: widget.videoDetail?.seasonInfo(indexInSeason),
           );
           break;
@@ -527,6 +528,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
             videoArc: episode,
             videoQuality: _quality,
             audioQuality: _audioQuality,
+            audioOnly: false,
             seasonInfo: widget.videoDetail?.seasonInfo(indexInSeason),
           );
           break;
@@ -537,6 +539,7 @@ class _DownloadPanelState extends State<DownloadPanel> {
             episode: episode,
             quality: _quality,
             audioQuality: _audioQuality,
+            audioOnly: false,
           );
           break;
       }
@@ -570,7 +573,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
         title = part.part ?? widget.videoDetail!.title!;
         duration = part.duration;
         pubdate = part.ctime;
-        cacheWidth = part.dimension?.cacheWidth;
         break;
       case ugc.EpisodeItem item:
         title = item.title!;
@@ -582,7 +584,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
             view = stat.view;
             danmaku = stat.danmaku;
           }
-          cacheWidth = arc.dimension?.cacheWidth;
         }
         if (item.attribute == 8) {
           isCharging = true;
@@ -598,7 +599,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
           duration = item.duration == null ? null : item.duration! ~/ 1000;
         }
         pubdate = item.pubTime;
-        cacheWidth = item.dimension?.cacheWidth;
         break;
     }
     late final primary = colorScheme.primary;
@@ -631,7 +631,6 @@ class _DownloadPanelState extends State<DownloadPanel> {
                           src: cover,
                           width: 160,
                           height: 100,
-                          cacheWidth: cacheWidth,
                         ),
                         if (duration != null && duration > 0)
                           PBadge(

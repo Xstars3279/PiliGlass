@@ -66,6 +66,7 @@ class _MainReplyPageState extends State<MainReplyPage>
 
   @override
   Widget build(BuildContext context) {
+    final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(title: const Text('查看评论')),
       body: fabAnimWrapper(
@@ -210,7 +211,7 @@ class _MainReplyPageState extends State<MainReplyPage>
             ),
           ),
         ),
-        body: ViewSafeArea(
+        body: ViewSafeArea.horizontal(
           child: VideoReplyReplyPanel(
             enableSlide: false,
             id: id,

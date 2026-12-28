@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:PiliPlus/common/glass_features.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
-import 'package:PiliPlus/common/widgets/custom_arc.dart';
+import 'package:PiliPlus/pages/video/introduction/ugc/widgets/triple_widget.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:flutter/physics.dart' show SpringSimulation;
@@ -70,17 +70,12 @@ class ActionItem extends StatelessWidget {
     );
 
     if (animation != null) {
-      child = Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          AnimatedBuilder(
-            animation: animation!,
-            builder: (context, child) =>
-                Arc(size: 32, color: primary, progress: -animation!.value),
-          ),
-          child,
-        ],
+      child = TripleWidget(
+        size: 32,
+        color: primary,
+        strokeWidth: 1.6,
+        animation: animation!,
+        child: child,
       );
     } else {
       child = SizedBox.square(dimension: 32, child: child);

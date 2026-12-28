@@ -140,7 +140,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
   Widget build(BuildContext context) {
     // the redesign: the same glass box over the keyboard as the reply box
     if (Revamp.enabled) {
-      return ViewSafeArea(
+      return ViewSafeArea.horizontal(
         child: Align(
           alignment: .bottomCenter,
           child: ConstrainedBox(
@@ -165,7 +165,7 @@ class _SendDanmakuPanelState extends CommonTextPubPageState<SendDanmakuPanel> {
         ),
       );
     }
-    return ViewSafeArea(
+    return ViewSafeArea.horizontal(
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Container(

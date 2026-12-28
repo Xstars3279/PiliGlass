@@ -728,7 +728,7 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
               child: IconTheme.merge(
                 data: IconThemeData(size: 24 * _dockScale),
                 child: Row(
-                  spacing: 10 * _dockScale,
+                  spacing: hintOpacity > 0 ? 10 * _dockScale : 0,
                   children: [
                     // the icon pops when the tab swaps the button's action
                     AnimatedSwitcher(
@@ -744,7 +744,6 @@ class _LiquidGlassNavigationBarState extends State<LiquidGlassNavigationBar>
                     child: Icon(
                       icon,
                       key: ValueKey(icon),
-                      size: 24,
                       color: colorScheme.onSurface,
                     ),
                   ),

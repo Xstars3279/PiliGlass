@@ -43,12 +43,9 @@ class VideoCardV extends StatelessWidget {
       case 'av':
         var bvid = videoItem.bvid ?? IdUtils.av2bv(videoItem.aid!);
         var cid = videoItem.cid;
-        bool isVertical = false;
         Dimension? dimension;
         if (videoItem is RcmdVideoItemAppModel) {
-          if (videoItem.uri case final uri?) {
-            isVertical = uri.isVerticalFromUri;
-          }
+          dimension = videoItem.uri?.dimension;
         }
         if (cid == null) {
           if (await SearchHttp.ab2cWithDimension(aid: videoItem.aid, bvid: bvid)
@@ -64,7 +61,6 @@ class VideoCardV extends StatelessWidget {
             cid: cid,
             cover: videoItem.cover,
             title: videoItem.title,
-            isVertical: isVertical,
             dimension: dimension,
             extraArguments: {'coverHero': coverHeroTag(videoItem)},
           );
@@ -187,22 +183,31 @@ class VideoCardV extends StatelessWidget {
             right: UiSpace.s8,
             bottom: UiSpace.s8,
             child: Row(
-              spacing: UiSpace.s8,
+              spacing: UiSpace.s4,
               children: [
-                StatWidget(
-                  type: .play,
-                  value: videoItem.stat.view,
-                  color: white,
-                  textStyle: UiType.label.copyWith(color: white),
-                ),
-                if (videoItem.goto != 'picture')
-                  StatWidget(
-                    type: .danmaku,
-                    value: videoItem.stat.danmu,
+                Flexible(
+                  flex: 0,
+                  child: StatWidget(
+                    type: .play,
+                    value: videoItem.stat.view,
                     color: white,
                     textStyle: UiType.label.copyWith(color: white),
                   ),
-                const Spacer(),
+                ),
+                if (videoItem.goto != 'picture')
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: StatWidget(
+                        type: .danmaku,
+                        value: videoItem.stat.danmu,
+                        color: white,
+                        textStyle: UiType.label.copyWith(color: white),
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
                 if (videoItem.duration > 0)
                   Text(
                     DurationUtils.formatDuration(videoItem.duration),

@@ -89,6 +89,11 @@ class _MemberPageState extends State<MemberPage> {
     super.dispose();
   }
 
+  double? _appBarHeight;
+  void _layoutCallback(double height, double topPadding) {
+    _appBarHeight = height;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).colorScheme;
@@ -100,9 +105,10 @@ class _MemberPageState extends State<MemberPage> {
           Loading() => m3eLoading,
           Success(:final response) => ExtendedNestedScrollView(
             onlyOneScrollInBody: true,
-            key: _userController.scrollKey,
+            key: _userController.nestedKey,
+            controller: _userController.scrollController,
             scrollBehavior: const NoOverscrollIndicator(),
-            pinnedHeaderSliverHeightBuilder: () =>
+            pinnedHeaderSliverHeightBuilder: (_) =>
                 kToolbarHeight + MediaQuery.viewPaddingOf(context).top,
             headerSliverBuilder: (context, innerBoxIsScrolled) {
               if (response != null) {
@@ -110,6 +116,8 @@ class _MemberPageState extends State<MemberPage> {
                   DynamicSliverAppBar.medium(
                     leading: const GlassBackButton(liquid: true),
                     actions: _actions(theme),
+                    maxExtent: _appBarHeight,
+                    layoutCallback: _layoutCallback,
                     title: Text(_userController.username ?? ''),
                     flexibleSpace: Obx(
                       () => UserInfoCard(
@@ -199,12 +207,14 @@ class _MemberPageState extends State<MemberPage> {
   }
 
   Widget _reserveBtn(List<ReservationCardItem> list, ColorScheme theme) {
-    return IconButton(
+    return GlassIconButton(
+      liquid: true,
+      tapSize: 44,
       tooltip: '预约',
-      onPressed: () => _showReserveList(list),
+      onTap: () => _showReserveList(list),
       icon: ReserveButton(
         count: list.length,
-        color: theme.onSurfaceVariant,
+        color: theme.onSurface,
         child: const Icon(Icons.notifications_none),
       ),
     );

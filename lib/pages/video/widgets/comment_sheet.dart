@@ -188,11 +188,6 @@ class _CommentSheetState extends State<CommentSheet>
   final _pageKey = GlobalKey();
   ui.Image? _backdrop;
 
-  /// Pixels of the still per logical pixel. One is enough: the still is
-  /// blurred 24 across, which hides any sharpness more pixels would bring,
-  /// and on a 3x screen it is a ninth of the work.
-  double _backdropScale = 1;
-
   /// the latest still asked for, so an earlier one finishing later does
   /// not replace it
   int _captureId = 0;
@@ -305,59 +300,14 @@ class _CommentSheetState extends State<CommentSheet>
     final id = ++_captureId;
     const scale = 1.0;
     final page = await boundary.toImage(pixelRatio: scale);
-    final recorder = ui.PictureRecorder();
-    final bounds =
-        Offset.zero &
-        Size(
-          page.width.toDouble(),
-          page.height.toDouble(),
-        );
-    // the still follows the level too: thick glass at 极致, the frosted
-    // panel of the redesign elsewhere
-    final sigma = (UiGlass.liquid ? UiGlass.sheetBlur : 8) * scale;
-    // the filter on a layer: one on the paint of drawImage is not applied by
-    // every backend
-    Canvas(recorder)
-      ..saveLayer(
-        bounds,
-        Paint()
-          ..imageFilter = sigma > 0
-              ? ui.ImageFilter.blur(
-                  sigmaX: sigma,
-                  sigmaY: sigma,
-                  tileMode: .clamp,
-                )
-              : null
-          ..colorFilter = ColorFilter.matrix(
-            _saturation(UiGlass.liquid ? UiGlass.saturation : 1.7),
-          ),
-      )
-      ..drawImage(page, Offset.zero, Paint())
-      ..restore();
-    final picture = recorder.endRecording();
-    final blurred = await picture.toImage(page.width, page.height);
-    picture.dispose();
-    page.dispose();
     if (!mounted || !_isOpen.value || id != _captureId) {
-      blurred.dispose();
+      page.dispose();
       return;
     }
     setState(() {
       _backdrop?.dispose();
-      _backdrop = blurred;
-      _backdropScale = scale;
+      _backdrop = page;
     });
-  }
-
-  static List<double> _saturation(double s) {
-    const r = 0.2126, g = 0.7152, b = 0.0722;
-    final ir = (1 - s) * r, ig = (1 - s) * g, ib = (1 - s) * b;
-    return [
-      ir + s, ig, ib, 0, 0, //
-      ir, ig + s, ib, 0, 0, //
-      ir, ig, ib + s, 0, 0, //
-      0, 0, 0, 1, 0, //
-    ];
   }
 
   void _onSize() {
@@ -795,17 +745,33 @@ class _CommentSheetState extends State<CommentSheet>
             ),
             child: ClipRRect(
               borderRadius: const .vertical(top: radius),
-              child: CustomPaint(
-                painter: _FrozenGlassPainter(
-                  backdrop: _backdrop,
-                  scale: _backdropScale,
-                  shown: _shown,
-                  height: _height,
-                  // the same until the still is ready
-                  base: UiGlass.sheetPanel(colorScheme),
-                  color: UiGlass.sheetPanel(colorScheme),
-                ),
-              ),
+              child: UiGlass.clear &&
+                      (UiGlass.liquid && UiGlass.extremeSheetClear
+                              ? UiGlass.sheetBlur
+                              : UiGlass.menuBlur) >
+                          0
+                  ? BackdropFilter(
+                      filter: ui.ImageFilter.blur(
+                        sigmaX: UiGlass.liquid && UiGlass.extremeSheetClear
+                            ? UiGlass.sheetBlur
+                            : UiGlass.menuBlur,
+                        sigmaY: UiGlass.liquid && UiGlass.extremeSheetClear
+                            ? UiGlass.sheetBlur
+                            : UiGlass.menuBlur,
+                      ),
+                      child: ColoredBox(
+                        color: UiGlass.liquid && UiGlass.extremeSheetClear
+                            ? UiGlass.sheetPanel(colorScheme)
+                            : UiGlass.menu(colorScheme),
+                        child: const SizedBox.expand(),
+                      ),
+                    )
+                  : ColoredBox(
+                      color: UiGlass.liquid && UiGlass.extremeSheetClear
+                          ? UiGlass.sheetPanel(colorScheme)
+                          : UiGlass.menu(colorScheme),
+                      child: const SizedBox.expand(),
+                    ),
             ),
           ),
         ),
@@ -1048,51 +1014,6 @@ class _CommentSheetState extends State<CommentSheet>
       ),
     );
   }
-}
-
-/// The sheet's glass: the blurred still of the page, drawn where the page
-/// lies behind the sheet as it moves, under a tint.
-class _FrozenGlassPainter extends CustomPainter {
-  _FrozenGlassPainter({
-    required this.backdrop,
-    required this.scale,
-    required this.shown,
-    required this.height,
-    required this.base,
-    required this.color,
-  }) : super(repaint: shown);
-
-  final ui.Image? backdrop;
-  final double scale;
-  final SpringFollower shown;
-  final double height;
-  final Color base;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final image = backdrop;
-    if (image == null) {
-      canvas.drawRect(Offset.zero & size, Paint()..color = base);
-      return;
-    }
-    // the sheet as drawn starts (1 - shown) of the page down
-    canvas
-      ..save()
-      ..translate(0, -(1 - shown.value) * height)
-      ..scale(1 / scale)
-      ..drawImage(image, Offset.zero, Paint()..filterQuality = .low)
-      ..restore()
-      ..drawRect(Offset.zero & size, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_FrozenGlassPainter old) =>
-      old.backdrop != backdrop ||
-      old.height != height ||
-      old.base != base ||
-      old.color != color ||
-      old.scale != scale;
 }
 
 /// Rounds the top corners and reaches [below] past the bottom, see the

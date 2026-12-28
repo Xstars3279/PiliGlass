@@ -114,7 +114,7 @@ class _LaterPageState extends State<LaterPage>
                     : const SizedBox.shrink(),
               ),
             ),
-            body: ViewSafeArea(
+            body: ViewSafeArea.horizontal(
               child: Column(
                 children: [
                   if (Revamp.enabled)

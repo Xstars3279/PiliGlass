@@ -164,7 +164,9 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   child: Padding(
                     padding: .only(
                       right: kFloatingActionButtonMargin,
-                      bottom: kFloatingActionButtonMargin + padding.bottom,
+                      bottom:
+                          kFloatingActionButtonMargin +
+                          MediaQuery.viewPaddingOf(context).bottom,
                     ),
                     child: RevampFab(
                       heroTag: null,

@@ -4,7 +4,7 @@ import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
+import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_icon_button.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_sheet.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
@@ -216,7 +216,6 @@ class AuthorPanel extends StatelessWidget {
             child: Center(
               child: CachedNetworkImage(
                 height: height,
-                memCacheHeight: height.cacheSize(context),
                 imageUrl: ImageUtils.safeThumbnailUrl(
                   moduleAuthor.decorate!.cardUrl,
                 ),

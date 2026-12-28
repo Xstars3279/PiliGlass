@@ -15,9 +15,9 @@ import 'package:PiliPlus/common/widgets/scroll_physics.dart'
     show BouncingScrollPhysicsExt;
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:extended_nested_scroll_view/refresh.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:material_ui/material_ui.dart' hide RefreshIndicator;
+import 'package:piliplus_share/refresh_scroll_physics_mixin.dart';
 
 const kIndicatorSize = 49.0;
 
@@ -523,26 +523,32 @@ class RefreshIndicatorState extends State<RefreshIndicator>
 
     child = RefreshLayout(
       body: child,
-      scale: _scaleFactor,
-      position: _positionFactor,
       indicator: _status == null
           ? null
           : Transform.translate(
               offset: Offset(0, RevampTopInset.of(context)),
-              child: AnimatedBuilder(
-                animation: _positionController,
-                builder: (context, child) =>
-                    Revamp.enabled && GlassFeatures.refreshBall
-                    ? GlassRefreshIndicator(
-                        value: showIndeterminateIndicator ? null : _value.value,
-                      )
-                    : RefreshProgressIndicator(
-                        value: showIndeterminateIndicator ? null : _value.value,
-                        valueColor: _valueColor,
-                        backgroundColor: widget.backgroundColor,
-                        strokeWidth: widget.strokeWidth,
-                        elevation: widget.elevation,
-                      ),
+              child: RefreshInficatorLayout(
+                scale: _scaleFactor,
+                position: _positionFactor,
+                child: AnimatedBuilder(
+                  animation: _positionController,
+                  builder: (context, child) =>
+                      Revamp.enabled && GlassFeatures.refreshBall
+                      ? GlassRefreshIndicator(
+                          value: showIndeterminateIndicator
+                              ? null
+                              : _value.value,
+                        )
+                      : RefreshProgressIndicator(
+                          value: showIndeterminateIndicator
+                              ? null
+                              : _value.value,
+                          valueColor: _valueColor,
+                          backgroundColor: widget.backgroundColor,
+                          strokeWidth: widget.strokeWidth,
+                          elevation: widget.elevation,
+                        ),
+                ),
               ),
             ),
     );

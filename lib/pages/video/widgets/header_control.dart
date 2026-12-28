@@ -7,13 +7,12 @@ import 'package:PiliPlus/common/glass_features.dart';
 import 'package:PiliPlus/common/revamp.dart';
 import 'package:PiliPlus/plugin/pl_player/models/video_fit_type.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
+import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_back_button.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
 import 'package:PiliPlus/common/widgets/dialog/report.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/common/widgets/marquee.dart';
-import 'package:PiliPlus/common/widgets/player_bar.dart';
 import 'package:PiliPlus/http/danmaku.dart';
 import 'package:PiliPlus/http/danmaku_block.dart';
 import 'package:PiliPlus/http/live.dart';
@@ -359,6 +358,8 @@ class HeaderControlState extends State<HeaderControl>
   @override
   void initState() {
     super.initState();
+    videoDetailCtr.onShowSetDanmaku = showSetDanmaku;
+    videoDetailCtr.onShowSettingSheet = showSettingSheet;
     if (isFileSource) {
       introController = Get.find<LocalIntroController>(tag: heroTag);
     } else if (videoDetailCtr.isUgc) {
@@ -396,15 +397,6 @@ class HeaderControlState extends State<HeaderControl>
                 // what left the full screen's top and bottom rows, here at
                 // the top of ⋯ (7.1)
                 if (Revamp.enabled && isFullScreen) ...[
-                  ListTile(
-                    dense: true,
-                    onTap: () {
-                      Get.back();
-                      plPlayerController.onCloseAll();
-                    },
-                    leading: const Icon(Icons.home_outlined, size: 20),
-                    title: const Text('回到主页', style: titleStyle),
-                  ),
                   ListTile(
                     dense: true,
                     onTap: () {
@@ -580,7 +572,6 @@ class HeaderControlState extends State<HeaderControl>
                     Get.back();
                     shutdownTimerService.showScheduleExitDialog(
                       this.context,
-                      isFullScreen: isFullScreen,
                     );
                   },
                   leading: const Icon(Icons.hourglass_top_outlined, size: 20),
@@ -1745,9 +1736,11 @@ class HeaderControlState extends State<HeaderControl>
   static final _baseBtnStyle = Revamp.enabled
       ? Revamp.overlayButtonStyle
       : const ButtonStyle(padding: WidgetStatePropertyAll(.zero));
-  ButtonStyle get btnStyle => Revamp.enabled && isFullScreen
-      ? RevampPlayerMetrics.compactButtonStyle
-      : _baseBtnStyle;
+  static const _plainBtnStyle = ButtonStyle(
+    padding: WidgetStatePropertyAll(.zero),
+    backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+  );
+  ButtonStyle get btnStyle => Revamp.enabled ? _plainBtnStyle : _baseBtnStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -1815,47 +1808,78 @@ class HeaderControlState extends State<HeaderControl>
     }
 
     return Padding(
-      padding: const .symmetric(vertical: 12),
+      padding: Revamp.enabled && !isFullScreen
+          ? const .only(left: 4, top: 11, bottom: 11)
+          : const .symmetric(vertical: 12),
       child: Column(
         mainAxisSize: .min,
         children: [
-          PlayerBar(
-            left: Row(
-              mainAxisSize: .min,
-              spacing: RevampPlayerMetrics.compactGap,
-              children: [
-                GlassBackButton(
-                  overlay: true,
-                  size: btnHeight - 2,
-                  tapSize: btnHeight,
-                  iconSize: Revamp.enabled && isFullScreen
-                      ? RevampPlayerMetrics.compactIconSize
-                      : 15,
-                  icon: const Icon(FontAwesomeIcons.arrowLeft),
-                  onTap: () =>
-                      plPlayerController.onPopInvokedWithResult(false, null),
-                ),
-                if (!plPlayerController.isDesktopPip &&
-                    (!isFullScreen || !isPortrait))
-                  SizedBox(
-                    width: btnWidth,
-                    height: btnHeight,
-                    child: IconButton(
-                      tooltip: '返回主页',
-                      style: btnStyle,
-                      icon: const Icon(
-                        FontAwesomeIcons.house,
-                        size: 15,
-                        color: Colors.white,
+          Row(
+            children: [
+              Row(
+                mainAxisSize: .min,
+                spacing: RevampPlayerMetrics.compactGap,
+                children: [
+                  if (Revamp.enabled)
+                    SizedBox(
+                      width: isFullScreen ? btnWidth : 38,
+                      height: btnHeight,
+                      child: IconButton(
+                        tooltip: '返回',
+                        style: _plainBtnStyle,
+                        icon: const Icon(
+                          FontAwesomeIcons.arrowLeft,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                        onPressed: () =>
+                            plPlayerController.onPopInvokedWithResult(
+                              false,
+                              null,
+                            ),
                       ),
-                      onPressed: plPlayerController.onCloseAll,
+                    )
+                  else
+                    GlassBackButton(
+                      overlay: true,
+                      size: btnHeight - 2,
+                      tapSize: btnHeight,
+                      iconSize: 15,
+                      icon: const Icon(FontAwesomeIcons.arrowLeft),
+                      onTap: () =>
+                          plPlayerController.onPopInvokedWithResult(false, null),
                     ),
+                  if (!plPlayerController.isDesktopPip)
+                    SizedBox(
+                      width: Revamp.enabled && !isFullScreen ? 38 : btnWidth,
+                      height: btnHeight,
+                      child: IconButton(
+                        tooltip: '返回主页',
+                        style: btnStyle,
+                        icon: Icon(
+                          FontAwesomeIcons.house,
+                          size: Revamp.enabled ? 16 : 15,
+                          color: Colors.white,
+                        ),
+                        onPressed: plPlayerController.onCloseAll,
+                      ),
+                    ),
+                ],
+              ),
+              if (title != null)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: RevampPlayerMetrics.compactGap,
+                    ),
+                    child: title,
                   ),
-              ],
-            ),
-            right: Row(
-              mainAxisSize: .min,
-              children: [
+                )
+              else
+                const Spacer(),
+              Row(
+                mainAxisSize: .min,
+                children: [
                 // show current datetime
                 ...?timeBatteryWidgets,
                 if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
@@ -2137,7 +2161,14 @@ class HeaderControlState extends State<HeaderControl>
                     child: Builder(
                       builder: (buttonContext) => IconButton(
                         tooltip: "更多设置",
-                        style: btnStyle,
+                        style: Revamp.enabled && isFullScreen
+                            ? const ButtonStyle(
+                                padding: WidgetStatePropertyAll(.zero),
+                                backgroundColor: WidgetStatePropertyAll(
+                                  Colors.transparent,
+                                ),
+                              )
+                            : btnStyle,
                         onPressed: () => showSettingSheet(from: buttonContext),
                         icon: Icon(
                           Icons.more_vert_outlined,
@@ -2152,7 +2183,7 @@ class HeaderControlState extends State<HeaderControl>
                 ),
               ],
             ),
-            title: title,
+          ],
           ),
           // the redesign has them on the top row instead
           if (showFSActionItem && !(Revamp.enabled && isFullScreen))

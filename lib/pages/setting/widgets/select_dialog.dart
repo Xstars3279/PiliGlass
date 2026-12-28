@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:PiliPlus/common/revamp.dart';
+import 'package:PiliPlus/common/widgets/liquid_glass/glass_box.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/liquid_press.dart';
 import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/http/constants.dart';
@@ -34,8 +35,134 @@ class SelectDialog<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (Revamp.enabled) {
+      final colorScheme = ColorScheme.of(context);
+      final titleStyle = TextTheme.of(context).titleMedium!.copyWith(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+      );
+      final itemStyle = TextTheme.of(context).titleMedium!.copyWith(
+        fontSize: 15,
+      );
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: 280,
+            maxWidth: subtitleBuilder != null ? 340 : 320,
+          ),
+          child: LiquidPress(
+            maxGrowth: 10,
+            pullPastEdges: true,
+            child: GlassBox(
+              radius: Revamp.sheetRadius,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 10),
+                      child: Text(
+                        title,
+                        style: titleStyle,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
+                          children: List.generate(values.length, (index) {
+                            final item = values[index];
+                            final selected = item.$1 == value;
+                            final sub = subtitleBuilder?.call(
+                              context,
+                              index,
+                              item.$1,
+                            );
+                            return InkWell(
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(14),
+                              ),
+                              onTap: () => Navigator.of(context).pop(
+                                toggleable && selected ? null : item.$1,
+                              ),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: const BorderRadius.all(
+                                    Radius.circular(14),
+                                  ),
+                                  color: selected
+                                      ? colorScheme.primary.withValues(
+                                          alpha: 0.12,
+                                        )
+                                      : Colors.transparent,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.$2,
+                                            style: itemStyle.copyWith(
+                                              color: selected
+                                                  ? colorScheme.primary
+                                                  : colorScheme.onSurface,
+                                              fontWeight: selected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                            ),
+                                          ),
+                                          if (sub != null) ...[
+                                            const SizedBox(height: 2),
+                                            sub,
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    if (selected)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 8),
+                                        child: Icon(
+                                          Icons.check_rounded,
+                                          size: 20,
+                                          color: colorScheme.primary,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final titleMedium = TextTheme.of(context).titleMedium!;
-    final dialog = AlertDialog(
+    return AlertDialog(
       clipBehavior: Clip.hardEdge,
       title: Text(title),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
@@ -74,9 +201,6 @@ class SelectDialog<T> extends StatelessWidget {
         ),
       ),
     );
-    return Revamp.enabled
-        ? LiquidPress(maxGrowth: 10, pullPastEdges: true, child: dialog)
-        : dialog;
   }
 }
 

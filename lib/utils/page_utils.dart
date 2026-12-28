@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:PiliPlus/common/revamp.dart';
-import 'package:PiliPlus/common/widgets/fractionally_sized_box.dart';
 import 'package:PiliPlus/common/widgets/grow_from.dart';
 import 'package:PiliPlus/common/widgets/image_viewer/gallery_viewer.dart';
 import 'package:PiliPlus/common/widgets/image_viewer/hero_dialog_route.dart';
@@ -501,33 +500,44 @@ abstract final class PageUtils {
               ),
             );
             return SafeArea(
-              child: CustomFractionallySizedBox(
-                maxWidth: maxWidth,
-                widthFactor: 0.5,
-                heightFactor: 1.0,
-                alignment: .centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
-                  child: surface,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Align(
+                  alignment: Alignment.centerRight,
+                  child: SizedBox(
+                    width: min(constraints.maxWidth * 0.5, maxWidth),
+                    height: constraints.maxHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
+                      child: surface,
+                    ),
+                  ),
                 ),
               ),
             );
           }
           return SafeArea(
-            child: CustomFractionallySizedBox(
-              maxWidth: maxWidth,
-              widthFactor: isPortrait ? 1.0 : 0.5,
-              heightFactor: isPortrait ? 0.7 : 1.0,
-              alignment: isPortrait ? .bottomCenter : .centerRight,
-              child: Padding(
-                padding: isPortrait ? padding?.call() ?? .zero : .zero,
-                child: morphFrom == null
-                    ? child
-                    : GrowFromRect(
-                        from: morphFrom,
-                        animation: animation,
-                        child: child,
-                      ),
+            child: LayoutBuilder(
+              builder: (context, constraints) => Align(
+                alignment: isPortrait
+                    ? Alignment.bottomCenter
+                    : Alignment.centerRight,
+                child: SizedBox(
+                  width: min(
+                    constraints.maxWidth * (isPortrait ? 1.0 : 0.5),
+                    maxWidth,
+                  ),
+                  height: constraints.maxHeight * (isPortrait ? 0.7 : 1.0),
+                  child: Padding(
+                    padding: isPortrait ? padding?.call() ?? .zero : .zero,
+                    child: morphFrom == null
+                        ? child
+                        : GrowFromRect(
+                            from: morphFrom,
+                            animation: animation,
+                            child: child,
+                          ),
+                  ),
+                ),
               ),
             ),
           );
@@ -598,7 +608,9 @@ abstract final class PageUtils {
       'title': ?title,
       'progress': ?progress,
       'videoType': videoType,
-      'isVertical': dimension?.isVertical ?? isVertical,
+      'isVertical': dimension != null
+          ? dimension.height > dimension.width
+          : isVertical,
       'heroTag': Utils.makeHeroTag(cid),
       rootRpIdKey: ?rootRpId,
       secondRpIdKey: ?secondRpId,

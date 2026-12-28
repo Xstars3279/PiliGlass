@@ -15,6 +15,7 @@ class PagePanel extends StatefulWidget {
     this.bvid,
     this.cover,
 
+    this.isCurr,
     this.cidSet,
     this.selectedCids,
     this.onDownload,
@@ -30,6 +31,7 @@ class PagePanel extends StatefulWidget {
   final String? cover;
   final List<Part>? parts;
 
+  final bool? isCurr;
   final Set<int>? cidSet;
   final Set<int>? selectedCids;
   final bool Function(Part part)? onDownload;
@@ -81,12 +83,10 @@ class _PagePanelState extends State<PagePanel> {
     super.initState();
     _reset();
     _scrollController = ScrollController(keepScrollOffset: false);
-    if (_isCurr && _index > 0) {
-      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
-    }
   }
 
   void _jumpToCurrent([_, bool anim = false]) {
+    if (!widget.showList) return;
     final position = _scrollController.position;
     final scrollOffset = calcPageItemOffset(
       index: _index,
@@ -111,6 +111,9 @@ class _PagePanelState extends State<PagePanel> {
     } else {
       _ugcController.indexNotifier.removeListener(_listener);
       _parts = widget.parts!;
+    }
+    if ((_isCurr || widget.isCurr == true) && _index > 0) {
+      WidgetsBinding.instance.addPostFrameCallback(_jumpToCurrent);
     }
   }
 
@@ -194,7 +197,7 @@ class _PagePanelState extends State<PagePanel> {
   }
 
   Widget _buildItem(int index) {
-    final isCurr = _isCurr && _index == index;
+    final isCurr = (_isCurr || widget.isCurr == true) && _index == index;
     final item = _parts[index];
     final isDownloaded = widget.cidSet?.contains(item.cid) ?? false;
     final isSelected =
@@ -267,7 +270,7 @@ class _PagePanelState extends State<PagePanel> {
                     strutStyle: const .new(height: 1.1, fontSize: 13),
                     TextSpan(
                       children: [
-                        if (isCurr)
+                        if (isCurr && _isCurr)
                           WidgetSpan(
                             alignment: .middle,
                             child: Padding(
@@ -284,12 +287,15 @@ class _PagePanelState extends State<PagePanel> {
                         else if (isDownloaded)
                           WidgetSpan(
                             alignment: .middle,
-                            child: Icon(
-                              size: 13,
-                              color: colorScheme.secondary.withValues(
-                                alpha: .8,
+                            child: Padding(
+                              padding: const .only(right: 6),
+                              child: Icon(
+                                size: 13,
+                                color: colorScheme.secondary.withValues(
+                                  alpha: .8,
+                                ),
+                                FontAwesomeIcons.circleDown,
                               ),
-                              FontAwesomeIcons.circleDown,
                             ),
                           )
                         else if (isSelected)

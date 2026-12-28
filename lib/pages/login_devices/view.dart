@@ -32,7 +32,7 @@ class LoginDevicesPageState extends State<LoginDevicesPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (Revamp.enabled) const RevampLargeAppBar(title: '登录设备'),
-            ViewSliverSafeArea(
+            ViewSliverSafeArea.all(
               sliver: Obx(
                 () => _buildBody(colorScheme, _controller.loadingState.value),
               ),

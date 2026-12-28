@@ -4,7 +4,7 @@ import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/animated_height.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
+import 'package:PiliPlus/common/widgets/icon/custom_icons.dart';
 import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
 import 'package:PiliPlus/common/widgets/expandable.dart';
 import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
@@ -852,7 +852,6 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                 width: 35,
                 height: 35,
                 fadeInDuration: Duration.zero,
-                fadeOutDuration: Duration.zero,
               ),
               if (item.official?.type case final type? when type != -1)
                 Positioned(

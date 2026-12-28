@@ -132,7 +132,7 @@ class _DownloadDetailPageState extends State<DownloadDetailPage>
           ),
           body: CustomScrollView(
             slivers: [
-              ViewSliverSafeArea(
+              ViewSliverSafeArea.all(
                 sliver: Obx(() {
                   if (_downloadItems.isNotEmpty) {
                     return SliverGrid.builder(

@@ -229,7 +229,7 @@ class LoginPageController extends GetxController
       if (result.data['code'] == 0) {
         try {
           await LoginAccount(
-            BiliCookieJar.fromJson(
+            cookieJar: BiliCookieJar.fromJson(
               Map.fromEntries(
                 cookieTextController.text.split(';').map((item) {
                   final list = item.split('=');
@@ -237,8 +237,6 @@ class LoginPageController extends GetxController
                 }),
               ),
             ),
-            null,
-            null,
           ).onChange();
           if (!Accounts.main.isLogin) await switchAccountDialog(Get.context!);
           SmartDialog.showToast('登录成功');
@@ -676,9 +674,9 @@ class LoginPageController extends GetxController
 
   Future<void> setAccount(Map tokenInfo, List cookieInfo) async {
     final account = LoginAccount(
-      BiliCookieJar.fromList(cookieInfo),
-      tokenInfo['access_token'],
-      tokenInfo['refresh_token'],
+      cookieJar: BiliCookieJar.fromList(cookieInfo),
+      accessKey: tokenInfo['access_token'],
+      refresh: tokenInfo['refresh_token'],
     );
     await Future.wait([?account.onChange(), AnonymousAccount().delete()]);
     for (int i = 0; i < AccountType.values.length; i++) {
@@ -849,7 +847,7 @@ class LoginPageController extends GetxController
                                   .map(
                                     (entry) => RadioWidget<Account>(
                                       value: entry.key,
-                                      title: entry.value,
+                                      title: Text(entry.value),
                                       mainAxisSize: .max,
                                       padding: PlatformUtils.isDesktop
                                           ? const .only(left: 4)
