@@ -14,13 +14,11 @@ abstract final class GlassFeatures {
   static const String railKey = 'glassRail',
       commentSheetKey = 'glassCommentSheet',
       danmakuBarKey = 'glassDanmakuBar',
-      ambientKey = 'glassAmbient',
       toastKey = 'glassToast',
       refreshBallKey = 'glassRefreshBall',
       jellySwitchKey = 'glassJellySwitch',
       riseInKey = 'glassRiseIn',
       pressKey = 'glassPress',
-      sheetSpringKey = 'glassSheetSpring',
       imageSpringKey = 'glassImageSpring',
       coverHeroKey = 'glassCoverHero',
       actionPopKey = 'glassActionPop',
@@ -50,9 +48,6 @@ abstract final class GlassFeatures {
   /// sending and showing danmaku from the bottom of the full screen video
   static final bool danmakuBar = _get(danmakuBarKey);
 
-  /// the video page tinted with the cover's color
-  static final bool ambient = _get(ambientKey);
-
   /// the glass bending what is behind it, at 透明效果 增强 and 极致; see
   /// [UiGlass]
   static bool get refraction => UiGlass.refraction;
@@ -71,9 +66,6 @@ abstract final class GlassFeatures {
 
   /// cards dipping when pressed
   static final bool press = _get(pressKey);
-
-  /// sheets coming up on a spring
-  static final bool sheetSpring = _get(sheetSpringKey);
 
   /// a picture opening and closing on a spring
   static final bool imageSpring = _get(imageSpringKey);

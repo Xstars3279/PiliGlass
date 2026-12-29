@@ -31,6 +31,13 @@ abstract final class PiliPageTransition {
         _fades(route) ? _stayInPlace : null;
   }
 
+  static void uninstall() {
+    GetPageRouteTransitionMixin.customTransitionBuilder = null;
+    GetPageRouteTransitionMixin.customTransitionDuration =
+        const Duration(milliseconds: 300);
+    GetPageRouteTransitionMixin.customDelegatedTransition = null;
+  }
+
   static Widget? _stayInPlace(
     BuildContext context,
     Animation<double> animation,

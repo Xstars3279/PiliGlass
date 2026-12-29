@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/glass_features.dart';
+import 'package:PiliPlus/common/motion/page_transition.dart';
 import 'package:PiliPlus/common/ui_tokens.dart';
 import 'package:PiliPlus/common/widgets/liquid_glass/glass_dialog.dart';
 import 'package:PiliPlus/pages/setting/models/model.dart';
@@ -65,13 +66,6 @@ const List<(String, List<SettingsModel>)> glassSettingGroups = [
         defaultVal: true,
         needReboot: true,
       ),
-      SwitchModel(
-        title: '封面取色氛围背景',
-        leading: Icon(Icons.gradient_outlined),
-        setKey: GlassFeatures.ambientKey,
-        defaultVal: true,
-        needReboot: true,
-      ),
     ],
   ),
   (
@@ -110,15 +104,15 @@ const List<(String, List<SettingsModel>)> glassSettingGroups = [
     [
       SwitchModel(
         title: '流畅页面转场',
-        subtitle: '全局右滑返回；开启时覆盖系统过渡动画',
+        subtitle: '全局右滑返回；开启时即时覆盖系统过渡动画',
         leading: Icon(Icons.swipe_right_outlined),
         setKey: SettingBoxKey.modernPageTransition,
         defaultVal: true,
-        needReboot: true,
+        onChanged: _onPageTransitionChanged,
       ),
       SwitchModel(
         title: '预测性返回动画',
-        subtitle: '关闭「流畅页面转场」后生效',
+        subtitle: '关闭「流畅页面转场」并重启后生效',
         leading: Icon(Icons.swipe_left_outlined),
         setKey: SettingBoxKey.predictiveBack,
         defaultVal: false,
@@ -142,13 +136,6 @@ const List<(String, List<SettingsModel>)> glassSettingGroups = [
         title: '封面飞入播放器',
         leading: Icon(Icons.flight_takeoff_outlined),
         setKey: GlassFeatures.coverHeroKey,
-        defaultVal: true,
-        needReboot: true,
-      ),
-      SwitchModel(
-        title: '弹窗弹簧',
-        leading: Icon(Icons.vertical_align_top_outlined),
-        setKey: GlassFeatures.sheetSpringKey,
         defaultVal: true,
         needReboot: true,
       ),
@@ -204,6 +191,14 @@ const List<(String, List<SettingsModel>)> glassSettingGroups = [
 final List<SettingsModel> glassSettings = [
   for (final (_, models) in glassSettingGroups) ...models,
 ];
+
+void _onPageTransitionChanged(bool enabled) {
+  if (enabled) {
+    PiliPageTransition.install();
+  } else {
+    PiliPageTransition.uninstall();
+  }
+}
 
 String _extremeGlassSubtitle() {
   if (UiGlass.level != UiGlassLevel.extreme) {

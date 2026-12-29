@@ -160,7 +160,9 @@ abstract final class UiColor {
       surfaceDim: n.surfaceDim,
       surfaceBright: dark ? const Color(0xFF2C2F3A) : Colors.white,
       secondaryContainer: secondaryBg,
-      onSecondaryContainer: dark ? scheme.primaryContainer : scheme.primary,
+      onSecondaryContainer: dark
+          ? Color.lerp(scheme.primary, scheme.onPrimaryContainer, 0.35)!
+          : scheme.primary,
       onSurface: n.onSurface,
       onSurfaceVariant: n.onSurfaceVariant,
       outline: n.outline,

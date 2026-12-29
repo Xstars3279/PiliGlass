@@ -17,7 +17,6 @@ import 'package:PiliPlus/pages/common/reply/vote/reply_vote_item.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/reply/controller.dart';
 import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:PiliPlus/pages/video/widgets/ambient_background.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:get/get.dart';
@@ -196,23 +195,10 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
   /// the video draws.
   Widget _revampHeader(Widget child) {
     if (!Revamp.enabled) return child;
-    final surface = ColorScheme.of(context).surface;
-    final detail = Get.isRegistered<VideoDetailController>(tag: heroTag)
-        ? Get.find<VideoDetailController>(tag: heroTag)
-        : null;
-    Widget tinted(Color? tint, Widget child) => ColoredBox(
-      color: Color.lerp(surface, tint ?? surface, 0.6)!.withValues(
-        alpha: 0.94,
-      ),
+    return ColoredBox(
+      color: ColorScheme.of(context).surface.withValues(alpha: 0.94),
       child: child,
     );
-    return detail == null
-        ? tinted(null, child)
-        : AmbientTintBuilder(
-            cover: detail.cover,
-            builder: (context, tint, child) => tinted(tint, child!),
-            child: child,
-          );
   }
 
   Widget _buildBody(LoadingState<List<ReplyInfo>?> loadingState) {
