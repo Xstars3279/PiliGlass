@@ -1295,8 +1295,12 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                             controller:
                                 videoDetailController.effectiveIntroScrollCtr,
                             slivers: [
-                              const SliverToBoxAdapter(
-                                child: SizedBox(height: 44),
+                              SliverToBoxAdapter(
+                                child: Builder(
+                                  builder: (ctx) => SizedBox(
+                                    height: RevampTopInset.of(ctx),
+                                  ),
+                                ),
                               ),
                               RelatedVideoPanel(
                                 key: videoRelatedKey,
@@ -1906,8 +1910,17 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   Widget get seasonPanel {
-    if (videoDetailController.isUgc) return ugcSeasonPanel;
-    return pgcSeasonPanel;
+    final child = videoDetailController.isUgc
+        ? ugcSeasonPanel
+        : pgcSeasonPanel;
+    return Builder(
+      builder: (context) {
+        final inset = RevampTopInset.of(context);
+        return inset > 0
+            ? Padding(padding: EdgeInsets.only(top: inset), child: child)
+            : child;
+      },
+    );
   }
 
   Widget get pgcSeasonPanel {
